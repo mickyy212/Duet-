@@ -18,4 +18,5 @@ The goal of this repo: measure Claude usage per action, and **predict cost (% of
 - New-chat rule: suggest a fresh session once the chat passes ~60 messages, or when a short reply costs 1%+ (context over ~150k tokens makes every step expensive).
 - **The repo is public.** Never commit `data/`, `state/`, prompt text, usernames or emails. Show the user the staged diff and get a yes before every push.
 - Push to both `claude/project-thread-w7kn1k` (the default branch) and `main`, keeping them identical. Add a changelog line to `handoff.md` in the existing style.
+- **Browser calibration:** if the user says `start <piece>`, `mid` or `done <piece>`, follow "FOR CLAUDE CODE — measuring rules" in `browser-calibration/WORKFLOW.md`. Keep those turns short: no prediction call, and reply with one line.
 - When the predictor code in `%USERPROFILE%\duet-meter` changes, copy it into `meter/` (without `data/` or `state/`).

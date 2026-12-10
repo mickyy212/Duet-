@@ -12,37 +12,47 @@ unit of work several times so the total is big enough to measure.
 
 ---
 
-## FOR JOEY — how to run one piece
-1. Make sure nothing else is using Claude (no Claude Code turns, no other chats). The limit is shared.
-2. Open Settings → Usage and note the **pre** reading: `5h% week% time`, e.g. `82 43 16:40`.
-3. Open a **new** chat and paste this:
-   > Read browser-calibration/WORKFLOW.md in the Duet- repo (branch main) and run the next piece. Pre reading: `<5h% week% time>`
-4. The worker tells you the piece and asks for the **before** reading. Refresh Usage and reply with it.
-5. For each unit turn, reply `next`. Don't type anything else.
-6. When the worker says "UNITS DONE", wait ~1 minute (the meter lags), refresh Usage, and reply with the **after** reading.
-7. The worker records the results, updates this file, pushes, and tells you to start a new chat. Start the next piece there.
+## HOW IT WORKS (v2: Claude Code measures)
+The browser chat only does the work. Claude Code on Joey's PC takes the meter readings: every
+Claude Code turn refreshes the 5h/weekly % on the local dashboard. Claude Code also records the
+results, updates this file and pushes. Joey never reads Settings → Usage.
+
+## FOR JOEY — the only thing to remember
+Open a **new** browser chat and paste:
+> Read browser-calibration/WORKFLOW.md in the Duet- repo (branch main) and run the next piece.
+
+Then do what each reply tells you. The browser chat and Claude Code both say what comes next.
+(Keep other Claude use off during a piece, apart from the Claude Code session in the Duet- repo.)
+
+The full loop, for reference:
+1. Browser setup reply → tells you: "In Claude Code say `start <piece>`, then come back and reply `next`."
+2. Claude Code `start` → takes the before reading → tells you: "Go back to the browser and reply `next`."
+3. Browser units → reply `next` each time. On the last unit the chat says: "UNITS DONE: in Claude Code say `done`."
+4. Claude Code `done` → takes the after reading, records the result, updates STATUS and pushes → tells you: "Recorded <piece>. Open a new browser chat for <next piece>" (with the starter line).
 
 ---
 
-## FOR THE WORKER CHAT — rules (follow exactly)
-1. **One piece per chat.** Do the piece named in STATUS → NEXT PIECE and nothing else. Never start a second piece in the same chat.
-2. **Setup turn (your first reply):** read this file and `browser-calibration/results.csv`. Reply in ≤3 lines: which piece, how many unit turns, the predicted range, and "Send the **before** reading (5h% week% time)." Do no other work.
-3. **Unit turns:** when Joey sends `next`, do exactly ONE unit as the piece specifies (unit 1, then 2, ...). Keep to the spec: no extra commentary, no extra tool calls, and no artifacts unless the piece says so. Begin each reply with `Unit k/N`. After the last unit, end that reply with **UNITS DONE — wait 1 min, then send the after reading.**
-4. **Don't read the meter yourself.** Joey gives every reading. If a piece has a `mid` reading, ask for it at the point the piece says.
-5. **Record (after Joey's after reading):**
-   - Append one row to `browser-calibration/results.csv` (columns explained below).
-   - Edit this file: STATUS → set NEXT PIECE to the next piece in the table with no result, add the piece to "Pieces done", and replace "Latest finding" with one line (e.g. `B01: 3% over 5 turns ≈ 0.6%/turn; setup turn 1%`).
-   - If you notice anything that would make the workflow measure better, add one line under "Worker notes" at the bottom. Keep the rules section as it is unless Joey asks.
-6. **Push:** commit both files with message `Browser calibration: <piece> results`, to **main** and **claude/project-thread-w7kn1k** (keep them identical). Joey has pre-approved these pushes. Commit nothing else: no prompt text from Joey and no personal details.
-7. Then reply: "Recorded <piece>. Open a new chat for <next piece>." Stop.
-8. If Joey says other Claude usage happened during the piece, still record it, with `other_usage=y`, and leave NEXT PIECE on the same piece so it gets redone.
+## FOR THE BROWSER WORKER CHAT — rules (follow exactly)
+1. **One piece per chat.** Do the piece named in STATUS → NEXT PIECE and nothing else.
+2. **Setup turn (your first reply):** read this file only. Do no other work. Reply with exactly these lines:
+   - `Piece <id>: <unit spec name>, <N> unit turns.`
+   - `1. In Claude Code (Duet- repo), say: start <id>`
+   - `2. Come back here and reply: next`
+3. **Unit turns:** when Joey sends `next`, do exactly ONE unit as the piece specifies (unit 1, then 2, ...). Keep to the spec: no extra commentary, no extra tool calls, and no artifacts unless the piece says so. Begin each reply with `Unit k/N`.
+   - If the piece has a mid reading, end unit 5 with: `In Claude Code say: mid. Then come back and reply: next`
+   - After the last unit, end with: `UNITS DONE: in Claude Code, say: done <id>`
+4. Don't read the meter, edit the repo or push. Claude Code does all of that.
+
+## FOR CLAUDE CODE — measuring rules
+- **`start`:** read `GET http://127.0.0.1:3457/api/data` → `now` (check `now.ts` is from this turn). Save `{piece, before_5h, before_week, ts}` to `%USERPROFILE%\duet-meter\state\browser-run.json`. Check it's not within ~15 min of `five_resets`; if it is, tell Joey to wait until after the reset. Reply in 1 line: `Before: <5h>% / <week>%. Go back to the browser and reply: next`
+- **`mid`:** same reading, saved as `mid_5h`. Reply: `Mid: <5h>%. Go back to the browser and reply: next`
+- **`done`:** take the reading. `cc_own_pct` = Claude Code's own weighted tokens between the readings × k5 (from `/api/data` → turns and model.k5). `actual_pct` = after − before − cc_own_pct. Append the row, update STATUS (NEXT PIECE, Pieces done, Latest finding), commit `Browser calibration: <piece> results`, and push to main and claude/project-thread-w7kn1k. Joey pre-approved pushes that touch only `browser-calibration/WORKFLOW.md` and `results.csv`. Then reply with the result in one line, followed by: `Next: open a new browser chat and paste: Read browser-calibration/WORKFLOW.md in the Duet- repo (branch main) and run the next piece.`
+- If another Claude Code session or browser chat was active during the piece, set `other_usage=y` and leave NEXT PIECE unchanged so the piece is redone.
 
 ### results.csv columns
-`piece,date,cat,units,pre_5h,before_5h,mid_5h,after_5h,before_week,after_week,start_time,end_time,minutes,predicted_pct,actual_pct,other_usage,model,notes`
-- `actual_pct` = after_5h − before_5h (cost of the unit turns only). The setup turn's cost = before_5h − pre_5h.
-- `start_time` is the time from the before reading; `end_time` is the time from the after reading. `minutes` = end − start.
-- `mid_5h` is blank unless the piece asks for it. `model` = the model shown in the chat (e.g. Opus 5.5).
-- Readings are whole %, so every value is ±1. That's why each piece has several units.
+`piece,date,cat,units,before_5h,mid_5h,after_5h,before_week,after_week,start_time,end_time,minutes,cc_own_pct,predicted_pct,actual_pct,other_usage,model,notes`
+- Readings are whole %, so each one is ±1. That's why each piece has several units. The setup turn is included in `actual_pct`.
+- `minutes` = end − start, which includes Joey's typing time between units.
 
 ---
 
@@ -57,7 +67,7 @@ Prediction per unit turn in a fresh chat is 0.5–1% of 5h (Channel 1 tests: cos
 | B04 | web | 4 | **Web search.** Run exactly 3 web searches for topic k from List D, then summarize in ≤100 words. | 2–4% |
 | B05 | look | 5 | **Repo read.** Open file k from List E in this repo and summarize it in ≤50 words. | 2.5–5% |
 | B06 | chat | 5 | **Repeat of B01** (same questions) to check the results repeat. | 2.5–5% |
-| B07 | chat | 10 | **Chat length.** Short answers, List A questions 1–5 then 1–5 again. After unit 5, ask for the **mid** reading before continuing. Compares turns 1–5 with turns 6–10 in a longer chat. | 5–10% ⚠ over 5%: warn Joey first |
+| B07 | chat | 10 | **Chat length.** Short answers, List A questions 1–5 then 1–5 again. After unit 5, Joey says `mid` in Claude Code before continuing. Compares turns 1–5 with turns 6–10 in a longer chat. | 5–10% ⚠ over 5%: warn Joey first |
 | B08 | edit | 3 | **Artifact.** Build artifact k from List F (small HTML page). | 1.5–3% |
 
 ### List A — short questions
