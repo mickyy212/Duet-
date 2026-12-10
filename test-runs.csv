@@ -9,3 +9,4 @@ test,task,guess_pct_5h,guess_minutes,start_et,end_et,actual_minutes,start_5h,end
 8,tool check (Netlify site status),1,2,12:38:03,12:38:11,0.1,37,37,0,56,56,"shell blocked by network rules; web fetch returned a cached copy from 01:28 UTC, so live status not confirmed"
 9,research (1 question, 3 sources),3,4,12:38:14,12:38:30,0.3,37,38,1,56,56,"1 search + 3 fetches (1 failed); answer: BeepBox, JummBox, Bosca Ceoil, FamiStudio, PulseBoy"
 10,Project Nova one-page outline,2,3,12:38:32,12:38:32,0.1,38,38,0,56,56,"from saved notes only"
+11,research (3 searches + 4 page reads + write-up),3,2,12:54:30,12:54:54,0.4,59,59,0,59,59,"free browser-game hosting comparison; prediction 3x+ too high, time 5x too long"

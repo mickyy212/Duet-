@@ -12,7 +12,7 @@ Cost = % of 5-hour limit. "-" = not measured yet.
 | 6 | Balance measuring and playthrough ratings (EFN) | standing rule | ~1% shallow sim (test) |
 | 7 | Story and writing tools, soundtrack | 2 chats | ~1% one paragraph (test) |
 | 8 | Tool setup (MCP, Chrome, Netlify, tokens) | 6 chats | <1% status check (test) |
-| 9 | Research (AI tools, Reddit) | 3 chats | ~1% one question (test) |
+| 9 | Research (AI tools, Reddit) | 3 chats | <1%, 3 searches + 4 reads, 24 s (test 11) |
 | 10 | Project Nova planning | 2 chats | <1% outline (test) |
 
 ## Measured so far
@@ -27,3 +27,4 @@ Cost = % of 5-hour limit. "-" = not measured yet.
 - The meter moves in 1% steps, so single tiny actions read as 0. Group them.
 - The tests were small versions; real tasks (full art redraws, long balance runs) will cost more. Measure them when they happen.
 - Claude's time guesses ran about 10x too long for these.
+- Searches and page reads are cheap in a short chat; chat length drives cost more than tool count. Time guesses still ~5x long.
