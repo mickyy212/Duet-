@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duet · usage dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+.viz-root {
+  color-scheme: light;
+  --page:#f9f9f9; --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d; --good-text:#006c10;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page:#0b0b0b; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263; --good-text:#53c556;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page:#0b0b0b; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263; --good-text:#53c556;
+}
+* { box-sizing:border-box; }
+body { margin:0; }
+.viz-root { background:var(--page); color:var(--text-primary); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; min-height:100vh; padding:24px; max-width:1400px; margin:0 auto; }
+header { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+h1 { font-size:20px; margin:0; }
+h2 { font-size:15px; margin:0 0 2px; }
+.sub { color:var(--text-secondary); font-size:12px; margin:0 0 10px; }
+.spacer { flex:1; }
+.controls { display:flex; gap:8px; align-items:center; font-size:12px; color:var(--text-secondary); }
+select, button, input { font:inherit; color:var(--text-primary); background:var(--surface-1); border:1px solid var(--border); border-radius:6px; padding:4px 8px; }
+button { cursor:pointer; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:16px 0; }
+.tile, .card { background:var(--surface-1); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+.tile .label { color:var(--text-secondary); font-size:12px; }
+.tile .value { font-size:28px; font-weight:600; margin-top:2px; }
+.tile .note { color:var(--text-secondary); font-size:12px; }
+.meter { height:6px; border-radius:3px; background:var(--grid); margin-top:8px; overflow:hidden; }
+.meter > div { height:100%; border-radius:3px; background:var(--s1); }
+.grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(440px,1fr)); gap:12px; margin-bottom:12px; }
+.card { position:relative; min-width:0; }
+svg { display:block; width:100%; height:auto; overflow:visible; }
+svg text { fill:var(--text-secondary); font-size:11px; font-variant-numeric:tabular-nums; }
+.tip { position:fixed; pointer-events:none; background:var(--surface-1); color:var(--text-primary); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12px; box-shadow:0 4px 16px rgba(0,0,0,.18); display:none; max-width:320px; z-index:10; }
+table { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--grid); white-space:nowrap; }
+td.wrap { white-space:normal; min-width:240px; }
+th { color:var(--text-secondary); font-weight:500; position:sticky; top:0; background:var(--surface-1); }
+.num { text-align:right; }
+.scroll { overflow:auto; max-height:420px; }
+.empty { color:var(--text-secondary); padding:28px 0; text-align:center; font-size:13px; }
+.legend { display:flex; gap:14px; color:var(--text-secondary); font-size:12px; margin:4px 0 6px; flex-wrap:wrap; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+.alerts { display:flex; flex-direction:column; gap:8px; }
+.alert { display:flex; gap:10px; align-items:flex-start; background:var(--surface-1); border:1px solid var(--border); border-left:4px solid var(--c); border-radius:8px; padding:10px 14px; font-size:13px; }
+.alert .ic { width:18px; height:18px; border-radius:50%; background:var(--c); color:#0b0b0b; font-weight:700; font-size:12px; display:flex; align-items:center; justify-content:center; flex:none; margin-top:1px; }
+.alert b { font-weight:600; }
+.status { display:inline-flex; align-items:center; gap:5px; font-size:12px; }
+.status i { width:8px; height:8px; border-radius:50%; background:var(--c); display:inline-block; }
+.pred { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; align-items:end; }
+.pred label { font-size:12px; color:var(--text-secondary); display:flex; flex-direction:column; gap:4px; }
+.pred .out { font-size:26px; font-weight:600; }
+.muted { color:var(--text-secondary); }
+.tabs { display:flex; gap:4px; }
+.tabs button[aria-pressed="true"] { background:var(--text-primary); color:var(--surface-1); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <h1>Duet · Claude Code usage</h1>
+    <span class="sub" id="meta" style="margin:0">Loading…</span>
+    <span class="spacer"></span>
+    <div class="controls">
+      <label>Range <select id="range">
+        <option value="1">Today</option><option value="7" selected>Last 7 days</option>
+        <option value="30">Last 30 days</option><option value="0">All time</option>
+      </select></label>
+      <label>Project <select id="proj"><option value="">All</option></select></label>
+      <button id="theme" title="Toggle theme">◐</button>
+    </div>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+  <div class="alerts" id="alerts"></div>
+
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h2>5-hour limit used over time</h2>
+      <p class="sub">Each status-line reading, % of the 5-hour limit. Steps of 1% are the meter's resolution.</p>
+      <div id="c-five"></div>
+    </div>
+    <div class="card">
+      <h2>Weighted tokens per turn</h2>
+      <p class="sub">input + 1.25×cache writes + 0.1×cache reads + 5×output, subagents included, in thousands. Last 60 turns in range.</p>
+      <div id="c-turns"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Cost per turn vs. chat length</h2>
+      <p class="sub" id="scatter-sub">Each turn's weighted tokens by how many messages its chat had. Duet finding: each step costs more as the chat grows.</p>
+      <div id="c-scatter"></div>
+    </div>
+    <div class="card">
+      <h2>Predict before you ask</h2>
+      <p class="sub">Duet method v2: each task type learns its usual API calls, new tokens and seconds per call from your turns. Cost scales with the chat's current context size, and a meter-calibrated rate converts it to % of the 5-hour limit. Ranges are the middle 60% of past misses.</p>
+      <div class="pred">
+        <label>Task type<select id="p-cat"></select></label>
+        <label>Steps per turn (API calls; blank = typical)<input id="p-calls" type="number" min="1" placeholder="typical"></label>
+        <label>Turns (prompts)<input id="p-steps" type="number" min="1" value="1"></label>
+        <label>Context now (k tokens)<input id="p-ctx" type="number" min="0" value="30"></label>
+        <div><div class="muted" style="font-size:12px">Predicted % of 5-hour limit</div><div class="out" id="p-out">–</div></div>
+        <div><div class="muted" style="font-size:12px">Predicted time</div><div class="out" id="p-time">–</div></div>
+      </div>
+      <p class="sub" id="p-note" style="margin-top:10px"></p>
+      <table id="rates"></table>
+      <h2 style="margin-top:16px">Claude's predictions vs. actual</h2>
+      <p class="sub" id="plog-sub">Each time Claude quotes a prediction before a task, it's logged here and checked against what the rest of that turn really used.</p>
+      <div class="scroll"><table id="plog"></table></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Tokens by day</h2>
+      <p class="sub">Weighted tokens per day, in thousands.</p>
+      <div id="c-days"></div>
+    </div>
+    <div class="card">
+      <h2>Tool calls</h2>
+      <p class="sub">Count of tool calls in range. Duet finding: cost tracks turns, not tool calls.</p>
+      <div id="c-tools"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <h2>Chats</h2>
+    <p class="sub">The new-chat rule is triggered at about 60 messages, or when a short reply costs 1% or more of the 5-hour limit.</p>
+    <div class="scroll"><table id="t-sessions"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Turns</h2>
+    <p class="sub">Every prompt you sent with what it cost. Δ5h is shown only when a reading exists before and after the turn. ⚠ means another chat was running at the same time.</p>
+    <div class="scroll"><table id="t-turns"></table></div>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script src="/predict.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
+const fmtK = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? Math.round(n/1e3)+'k' : String(Math.round(n));
+const fmtPct = n => n == null ? '–' : (Math.round(n*10)/10)+'%';
+const fmtDur = s => s < 60 ? Math.round(s)+'s' : s < 3600 ? Math.round(s/60)+'m' : (s/3600).toFixed(1)+'h';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const time = t => new Date(t).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+const projName = p => p.replace(/^C--Users-[^-]+-?/, '~/').replace(/-/g,'/') || p;
+
+let DATA = null;
+
+// ---------- tooltip ----------
+const tip = $('tip');
+function showTip(ev, html) { tip.innerHTML = html; tip.style.display = 'block'; const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14; if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x+'px'; tip.style.top = y+'px'; }
+function hideTip() { tip.style.display = 'none'; }
+
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1,2,2.5,5,10]) if (m*p >= v) return m*p; return 10*p; }
+function empty(host, msg) { host.innerHTML = `<div class="empty">${msg}</div>`; }
+
+function frame(host, W = 560, H = 220, m = {l:44, r:12, t:10, b:26}) {
+  host.innerHTML = '';
+  const svg = el('svg', {viewBox:`0 0 ${W} ${H}`, role:'img'}, host);
+  return {svg, W, H, m, iw: W-m.l-m.r, ih: H-m.t-m.b};
+}
+function yAxis(f, max, fmt, ticks = 4) {
+  for (let i = 0; i <= ticks; i++) {
+    const v = max*i/ticks, y = f.m.t + f.ih - f.ih*i/ticks;
+    el('line', {x1:f.m.l, x2:f.W-f.m.r, y1:y, y2:y, stroke: i ? css('--grid') : css('--axis'), 'stroke-width':1}, f.svg);
+    el('text', {x:f.m.l-6, y:y+4, 'text-anchor':'end'}, f.svg).textContent = fmt(v);
+  }
+}
+
+// ---------- charts ----------
+function barChart(host, items, {fmt = fmtK, color = '--s1', tipFn, labelEvery} = {}) {
+  if (!items.length) return empty(host, 'No turns in this range yet.');
+  const f = frame(host); const max = niceMax(Math.max(...items.map(d => d.v)));
+  yAxis(f, max, fmt);
+  const bw = f.iw / items.length, gap = Math.min(2, bw*0.25), w = Math.max(1, bw - gap);
+  const every = labelEvery || Math.ceil(items.length / 8);
+  items.forEach((d, i) => {
+    const h = f.ih * d.v / max, x = f.m.l + i*bw + gap/2, y = f.m.t + f.ih - h;
+    const r = Math.min(4, w/2, h);
+    // rounded top, square at baseline
+    el('path', {d:`M${x},${y+h} V${y+r} Q${x},${y} ${x+r},${y} H${x+w-r} Q${x+w},${y} ${x+w},${y+r} V${y+h} Z`, fill: d.color ? css(d.color) : css(color)}, f.svg);
+    const hit = el('rect', {x:f.m.l+i*bw, y:f.m.t, width:bw, height:f.ih, fill:'transparent'}, f.svg);
+    hit.addEventListener('mousemove', ev => showTip(ev, tipFn(d))); hit.addEventListener('mouseleave', hideTip);
+    if (i % every === 0) el('text', {x:x+w/2, y:f.H-8, 'text-anchor':'middle'}, f.svg).textContent = d.label;
+  });
+}
+
+function hbarChart(host, items) {
+  if (!items.length) return empty(host, 'No tool calls in this range.');
+  const rowH = 22, W = 560, l = 120, H = items.length*rowH + 8;
+  host.innerHTML = ''; const svg = el('svg', {viewBox:`0 0 ${W} ${H}`}, host);
+  const max = Math.max(...items.map(d => d.v));
+  items.forEach((d, i) => {
+    const y = 4 + i*rowH, w = Math.max(2, (W-l-50) * d.v / max);
+    el('text', {x:l-8, y:y+13, 'text-anchor':'end'}, svg).textContent = d.label;
+    el('path', {d:`M${l},${y+3} H${l+w-4} Q${l+w},${y+3} ${l+w},${y+7} V${y+13} Q${l+w},${y+17} ${l+w-4},${y+17} H${l} Z`, fill:css('--s1')}, svg);
+    el('text', {x:l+w+6, y:y+14}, svg).textContent = d.v;
+  });
+}
+
+function fiveChart(host, rows) {
+  const pts = rows.filter(r => r.five != null);
+  if (pts.length < 2) return empty(host, 'Not enough 5-hour readings yet. They come from the status line, which writes <code>state/limits.json</code> and <code>data/limits-log.csv</code>.');
+  const f = frame(host);
+  const t0 = pts[0].ts, t1 = Math.max(pts[pts.length-1].ts, t0 + 1);
+  const X = t => f.m.l + f.iw * (t - t0) / (t1 - t0), Y = v => f.m.t + f.ih - f.ih * v / 100;
+  yAxis(f, 100, v => v+'%');
+  // 5% warn reference: not useful on absolute scale; mark 80% as caution line
+  // step line, broken at window resets
+  let d = '';
+  pts.forEach((p, i) => {
+    const prev = pts[i-1];
+    if (!prev || prev.fiveResets !== p.fiveResets) d += `M${X(p.ts)},${Y(p.five)}`;
+    else d += `H${X(p.ts)}V${Y(p.five)}`;
+  });
+  el('path', {d, fill:'none', stroke:css('--s1'), 'stroke-width':2, 'stroke-linejoin':'round'}, f.svg);
+  const span = t1 - t0;
+  for (let i = 0; i <= 4; i++) { const t = t0 + span*i/4;
+    el('text', {x:X(t), y:f.H-8, 'text-anchor': i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}, f.svg).textContent =
+      new Date(t).toLocaleString([], span > 864e5 ? {month:'short', day:'numeric', hour:'2-digit'} : {hour:'2-digit', minute:'2-digit'}); }
+  const last = pts[pts.length-1];
+  el('circle', {cx:X(last.ts), cy:Y(last.five), r:4, fill:css('--s1'), stroke:css('--surface-1'), 'stroke-width':2}, f.svg);
+  // crosshair
+  const cross = el('line', {y1:f.m.t, y2:f.m.t+f.ih, stroke:css('--axis'), 'stroke-dasharray':'3 3', visibility:'hidden'}, f.svg);
+  const dot = el('circle', {r:4, fill:css('--s1'), stroke:css('--surface-1'), 'stroke-width':2, visibility:'hidden'}, f.svg);
+  const hit = el('rect', {x:f.m.l, y:f.m.t, width:f.iw, height:f.ih, fill:'transparent'}, f.svg);
+  hit.addEventListener('mousemove', ev => {
+    const r = f.svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * f.W / r.width;
+    const t = t0 + (sx - f.m.l) / f.iw * (t1 - t0);
+    let p = pts[0]; for (const q of pts) { if (q.ts <= t) p = q; else break; }
+    cross.setAttribute('x1', X(p.ts)); cross.setAttribute('x2', X(p.ts)); cross.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', X(p.ts)); dot.setAttribute('cy', Y(p.five)); dot.setAttribute('visibility', 'visible');
+    showTip(ev, `<b>${time(p.ts)}</b><br>5-hour: ${fmtPct(p.five)}<br>Weekly: ${fmtPct(p.week)}`);
+  });
+  hit.addEventListener('mouseleave', () => { hideTip(); cross.setAttribute('visibility','hidden'); dot.setAttribute('visibility','hidden'); });
+}
+
+function scatterChart(host, turns) {
+  if (!turns.length) return empty(host, 'No turns in this range yet.');
+  const f = frame(host, 560, 240, {l:44, r:12, t:10, b:34});
+  const xMax = niceMax(Math.max(60, ...turns.map(t => t.msgCount)));
+  const yMax = niceMax(Math.max(...turns.map(t => t.wtok)));
+  const X = v => f.m.l + f.iw * v / xMax, Y = v => f.m.t + f.ih - f.ih * v / yMax;
+  yAxis(f, yMax, fmtK);
+  for (let i = 0; i <= 4; i++) el('text', {x:X(xMax*i/4), y:f.H-18, 'text-anchor':'middle'}, f.svg).textContent = Math.round(xMax*i/4);
+  el('text', {x:f.m.l + f.iw/2, y:f.H-2, 'text-anchor':'middle'}, f.svg).textContent = 'messages in chat at the time of the turn';
+  // 60-msg new-chat line
+  el('line', {x1:X(60), x2:X(60), y1:f.m.t, y2:f.m.t+f.ih, stroke:css('--serious'), 'stroke-width':1.5, 'stroke-dasharray':'4 3'}, f.svg);
+  el('text', {x:X(60)+4, y:f.m.t+10}, f.svg).textContent = '60 msgs: new-chat rule';
+  for (const t of turns) {
+    const c = el('circle', {cx:X(t.msgCount), cy:Y(t.wtok), r:4, fill:css('--s1'), 'fill-opacity':0.75, stroke:css('--surface-1'), 'stroke-width':1.5}, f.svg);
+    const hit = el('circle', {cx:X(t.msgCount), cy:Y(t.wtok), r:9, fill:'transparent'}, f.svg);
+    hit.addEventListener('mousemove', ev => showTip(ev, turnTip(t))); hit.addEventListener('mouseleave', hideTip);
+  }
+}
+
+function turnTip(t) {
+  const tools = Object.entries(t.tools).map(([k,v]) => `${k}×${v}`).join(', ') || 'none';
+  return `<b>${esc(t.prompt.slice(0,90))}</b><br>${time(t.start)} · ${fmtDur(t.durationS)}<br>
+    Weighted: ${fmtK(t.wtok)} · Output: ${fmtK(t.output)} · Context: ${fmtK(t.ctx)}<br>
+    Chat length: ${t.msgCount} msgs · API calls: ${t.apiCalls}<br>Tools: ${esc(tools)}<br>
+    Δ5h: ${fmtPct(t.d5h)} · Δweek: ${fmtPct(t.dweek)}${t.concurrent ? '<br>⚠ another chat ran at the same time' : ''}`;
+}
+
+// ---------- prediction (Duet method v2, see predict.js) ----------
+const fmtP = v => v == null ? '–' : v < 0.1 ? '<0.1%' : (v < 10 ? v.toFixed(1) : Math.round(v)) + '%';
+function predict() {
+  const M = DATA && DATA.model; if (!M || !M.cats || !M.cats.length || !window.DuetPredict) { $('p-note').textContent = M && M.error ? 'Model error: ' + M.error : 'Not enough turns yet.'; return; }
+  const sel = $('p-cat');
+  if (sel.options.length !== M.cats.length) { const v = sel.value; sel.innerHTML = M.cats.map(c => `<option value="${c.id}">${c.label} (${Math.round(c.share*100)}% of turns)</option>`).join(''); if (v) sel.value = v; }
+  const steps = Math.max(1, +$('p-steps').value || 1), ctx = Math.max(0, +$('p-ctx').value || 0) * 1000;
+  const e = DuetPredict.estimate(M, { cat: sel.value, steps: +$('p-calls').value || 0, turns: steps, ctx });
+  const k = e.pct / e.w, kErr = e.kErr, cal = e.calibrated, hi = e.hi;
+  $('p-calls').placeholder = 'typical: ' + e.cat.model.calls;
+  $('p-out').innerHTML = `${fmtP(e.pct)} <span class="muted" style="font-size:13px">(${fmtP(e.lo)}–${fmtP(e.hi)})</span>`;
+  $('p-time').innerHTML = `${fmtDur(e.secs)} <span class="muted" style="font-size:13px">(${fmtDur(e.slo)}–${fmtDur(e.shi)})</span>`;
+  const cur = DATA.sessions[0];
+  const notes = [];
+  if (hi > 5) notes.push(`<span class="status" style="--c:var(--critical)"><i></i><b>May exceed 5%:</b></span> Duet rule: warn before running this.`);
+  if (cur && cur.msgs + steps*2 >= 60) notes.push(`<span class="status" style="--c:var(--serious)"><i></i><b>New chat:</b></span> this chat will pass about 60 messages. Starting fresh resets context to about 30k, which makes every step cheaper.`);
+  const o = M.overall, kn = M.known;
+  notes.push(`<b>Accuracy so far</b> (backtested on ${o.n} turns): with the steps given, a typical miss is ±${Math.round((kn.errW||0)*100)}% on cost and ±${fmtDur(kn.errSecs||0)} on time. Guessing steps from the task type alone: ±${Math.round((o.errW||0)*100)}% and ±${fmtDur(o.errSecs||0)}.`);
+  notes.push(cal ? `<b>Meter calibration:</b> 1% of 5h ≈ ${fmtK(1/k)} weighted tokens, measured between ${M.k5.pts} meter ticks (±${Math.round(kErr*100)}%). This tightens as readings build up.`
+                 : `<b>Meter not calibrated yet:</b> using Duet's measured ~0.15% per short step. It calibrates once the 5h meter ticks at least twice while Claude Code is working.`);
+  $('p-note').innerHTML = notes.join('<br>');
+  const L = (M.predLog || []).slice().reverse(), sb = M.stepBias;
+  $('plog-sub').innerHTML = !L.length ? 'No predictions logged yet. They appear when Claude calls /api/predict before a task.'
+    : sb && sb.n ? `${sb.n} scored · median miss ±${Math.round((sb.pctErr||0)*100)}% · ${Math.round((sb.inBand||0)*100)}% landed inside the range · step guesses run ${sb.ratio >= 1 ? 'low' : 'high'} by ×${(sb.ratio>=1?sb.ratio:1/sb.ratio).toFixed(2)}${sb.applied !== 1 ? ' (now corrected automatically)' : ' (auto-correction starts at 5 scored)'}.`
+    : 'Logged predictions are scored once their turn finishes.';
+  $('plog').innerHTML = !L.length ? '' : `<tr><th>Time</th><th>Task</th><th class="num">Steps guess → actual</th><th class="num">% predicted</th><th class="num">% actual</th><th class="num">Time pred → actual</th></tr>` +
+    L.map(p => `<tr><td>${time(new Date(p.ts).toISOString())}</td><td class="wrap">${esc(p.label || p.cat)}</td><td class="num">${p.steps} → ${p.done ? p.actualSteps : '…'}</td><td class="num">${fmtP(p.pct)} <span class="muted">(${fmtP(p.lo)}–${fmtP(p.hi)})</span></td><td class="num">${p.done && p.actualPct != null ? `<span class="status" style="--c:var(${p.inBand ? '--good' : '--serious'})"><i></i>${fmtP(p.actualPct)}</span>` : '…'}</td><td class="num">${fmtDur(p.secs)} → ${p.done ? fmtDur(p.actualSecs) : '…'}</td></tr>`).join('');
+  $('rates').innerHTML = `<tr><th>Task type</th><th class="num">Share</th><th class="num">Typical steps</th><th class="num">% / turn now</th><th class="num">Time / turn</th><th class="num">Miss (steps guessed)</th><th>Fitted from</th></tr>` +
+    M.cats.map(c => { const x = DuetPredict.estimate(M, { cat: c.id, ctx }); return `<tr><td>${c.label}</td><td class="num">${Math.round(c.share*100)}%</td><td class="num">${c.model.calls}</td><td class="num">${fmtP(x.pct)}</td><td class="num">${fmtDur(x.secs)}</td><td class="num">±${Math.round((c.band.errW||0)*100)}% · ±${fmtDur(c.band.errSecs||0)}</td><td class="muted">${c.model.own ? c.model.n + ' turns' : `all turns (${c.count} own)`}</td></tr>`; }).join('');
+}
+
+// ---------- render ----------
+function inRange(t) {
+  const days = +$('range').value, p = $('proj').value;
+  if (p && t.project !== p) return false;
+  if (!days) return true;
+  const since = days === 1 ? new Date(new Date().toDateString()).getTime() : Date.now() - days*864e5;
+  return Date.parse(t.start) >= since;
+}
+
+function render() {
+  const D = DATA; if (!D) return;
+  const turns = D.turns.filter(inRange);
+  const sessions = D.sessions.filter(s => (!$('proj').value || s.project === $('proj').value));
+  const now = D.now, cur = D.sessions[0];
+  const lastTurn = D.turns[D.turns.length-1];
+
+  $('meta').textContent = `${D.turns.length} turns across ${D.sessions.length} chats · refreshed ${new Date(D.generated).toLocaleTimeString()}${D.hasStatusline ? '' : ' · no limit readings yet'}`;
+
+  const resetIn = s => { if (!s) return ''; const ms = s*1000 - Date.now(); return ms > 0 ? `resets in ${fmtDur(ms/1000)}` : 'window has reset'; };
+  const stale = now && Date.now() - now.ts > 30*60e3 ? ` · reading from ${fmtDur((Date.now()-now.ts)/1000)} ago` : '';
+  const meterColor = v => v >= 90 ? '--critical' : v >= 75 ? '--serious' : '--s1';
+  const wsum = turns.reduce((a,t) => a + t.wtok, 0);
+  const tiles = [
+    {label:'5-hour limit used', value: now ? fmtPct(now.five) : '–', note: now ? resetIn(now.five_resets) + stale : 'waiting for the status line', meter: now && now.five},
+    {label:'Weekly limit used', value: now ? fmtPct(now.week) : '–', note: now ? resetIn(now.week_resets) : '', meter: now && now.week},
+    {label:'Current chat length', value: cur ? cur.msgs + ' msgs' : '–', note: cur ? `${cur.turns} prompts · context ${fmtK(cur.lastCtx)} tokens` : ''},
+    {label:'Last turn', value: lastTurn ? (lastTurn.d5h != null ? fmtPct(lastTurn.d5h) : fmtK(lastTurn.wtok)) : '–', note: lastTurn ? (lastTurn.d5h != null ? `of 5h · ${fmtK(lastTurn.wtok)} weighted tokens · ${fmtDur(lastTurn.durationS)}` : `weighted tokens · ${fmtDur(lastTurn.durationS)}`) : ''},
+    {label:'Weighted tokens in range', value: fmtK(wsum), note: `${turns.length} turns · ${fmtK(turns.reduce((a,t)=>a+t.output,0))} output`},
+  ];
+  $('tiles').innerHTML = tiles.map(t => `<div class="tile"><div class="label">${t.label}</div><div class="value">${t.value}</div><div class="note">${t.note}</div>${t.meter != null ? `<div class="meter"><div style="width:${Math.min(100,t.meter)}%;background:var(${meterColor(t.meter)})"></div></div>` : ''}</div>`).join('');
+
+  // Duet standing rules -> alerts
+  const alerts = [];
+  if (cur && cur.msgs >= 60) alerts.push(['--serious', '!', `<b>Start a new chat.</b> The current chat has ${cur.msgs} messages. Past about 60, each step costs more, so a fresh chat with a handoff would save usage.`]);
+  else if (cur && cur.lastD5h != null && cur.lastD5h >= 1 && cur.msgs > 10) alerts.push(['--serious', '!', `<b>Start a new chat.</b> The last reply alone cost ${fmtPct(cur.lastD5h)} of the 5-hour limit.`]);
+  const big = D.turns.filter(t => t.d5h != null && t.d5h > 5).slice(-1)[0];
+  if (big && Date.now() - Date.parse(big.end) < 5*3600e3) alerts.push(['--critical', '!', `<b>Over 5% in one turn:</b> "${esc(big.prompt.slice(0,70))}" cost ${fmtPct(big.d5h)} of the 5-hour limit. Duet rule: warn before tasks like this.`]);
+  if (now && now.five >= 80) alerts.push(['--critical', '!', `<b>5-hour limit at ${fmtPct(now.five)}.</b> ${resetIn(now.five_resets)}.`]);
+  if (!D.hasStatusline) alerts.push(['--warning', 'i', `<b>No limit readings.</b> Turn costs are shown in tokens only. Per-turn % readings need the duet-meter status line (<code>statusline.js</code>) to be installed.`]);
+  if (!alerts.length) alerts.push(['--good', '✓', `<b>All clear.</b> No Duet rules triggered: the chat is under 60 messages and no recent turn cost over 5%.`]);
+  $('alerts').innerHTML = alerts.map(([c, ic, h]) => `<div class="alert" style="--c:var(${c})"><span class="ic">${ic}</span><div>${h}</div></div>`).join('');
+
+  fiveChart($('c-five'), D.limits.filter(r => { const days = +$('range').value; return !days || r.ts >= Date.now() - days*864e5; }));
+
+  const recent = turns.slice(-60);
+  barChart($('c-turns'), recent.map(t => ({v:t.wtok, label:'#'+t.turn, t, color: t.d5h != null && t.d5h > 5 ? '--critical' : null})),
+    {tipFn: d => turnTip(d.t)});
+
+  scatterChart($('c-scatter'), turns);
+
+  const byDay = new Map();
+  for (const t of turns) { const k = new Date(t.start).toLocaleDateString([], {month:'short', day:'numeric'}); const o = byDay.get(k) || {v:0, n:0, label:k}; o.v += t.wtok; o.n++; byDay.set(k, o); }
+  barChart($('c-days'), [...byDay.values()], {tipFn: d => `<b>${d.label}</b><br>${fmtK(d.v)} weighted tokens<br>${d.n} turns`, labelEvery: 1});
+
+  const tools = {}; for (const t of turns) for (const [k,v] of Object.entries(t.tools)) tools[k] = (tools[k]||0) + v;
+  const tl = Object.entries(tools).sort((a,b) => b[1]-a[1]);
+  const top = tl.slice(0, 9).map(([label, v]) => ({label, v}));
+  if (tl.length > 9) top.push({label:'Other', v: tl.slice(9).reduce((a,[,v]) => a+v, 0)});
+  hbarChart($('c-tools'), top);
+
+  $('t-sessions').innerHTML = `<tr><th>Last active</th><th>Project</th><th>First prompt</th><th class="num">Prompts</th><th class="num">Msgs</th><th class="num">Weighted</th><th class="num">Σ Δ5h</th><th>Status</th></tr>` +
+    sessions.map(s => {
+      const st = s.msgs >= 60 ? ['--serious','Start a new chat'] : s.msgs >= 45 ? ['--warning','Getting long'] : ['--good','OK'];
+      return `<tr><td>${time(s.end)}</td><td>${esc(projName(s.project))}</td><td class="wrap">${esc(s.firstPrompt.slice(0,80))}</td><td class="num">${s.turns}</td><td class="num">${s.msgs}</td><td class="num">${fmtK(s.wtok)}</td><td class="num">${s.d5h ? fmtPct(s.d5h) : '–'}</td><td><span class="status" style="--c:var(${st[0]})"><i></i>${st[1]}</span></td></tr>`;
+    }).join('');
+
+  $('t-turns').innerHTML = `<tr><th>Time</th><th>Prompt</th><th class="num">Chat msgs</th><th class="num">Duration</th><th class="num">Output</th><th class="num">Context</th><th class="num">Weighted</th><th class="num">Δ5h</th><th class="num">Δweek</th><th>Tools</th></tr>` +
+    turns.slice().reverse().slice(0, 300).map(t => `<tr><td>${time(t.start)}</td><td class="wrap">${t.concurrent ? '⚠ ' : ''}${esc(t.prompt.slice(0,90))}</td><td class="num">${t.msgCount}</td><td class="num">${fmtDur(t.durationS)}</td><td class="num">${fmtK(t.output)}</td><td class="num">${fmtK(t.ctx)}</td><td class="num">${fmtK(t.wtok)}</td><td class="num">${fmtPct(t.d5h)}</td><td class="num">${fmtPct(t.dweek)}</td><td class="muted">${esc(Object.entries(t.tools).map(([k,v]) => v > 1 ? k+'×'+v : k).join(', '))}</td></tr>`).join('');
+
+  if (cur && document.activeElement !== $('p-ctx') && !$('p-ctx').dataset.touched) $('p-ctx').value = Math.round((cur.lastCtx||0)/1000);
+  predict();
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/data'); DATA = await r.json();
+    const sel = $('proj'), have = new Set([...sel.options].map(o => o.value));
+    for (const s of DATA.sessions) if (!have.has(s.project)) { have.add(s.project); sel.add(new Option(projName(s.project), s.project)); }
+    render();
+  } catch (e) { $('meta').textContent = 'Could not reach the server: ' + e.message; }
+}
+$('range').onchange = render; $('proj').onchange = render;
+$('p-steps').oninput = predict; $('p-calls').oninput = predict; $('p-cat').onchange = predict; $('p-ctx').oninput = e => { e.target.dataset.touched = 1; predict(); };
+$('theme').onclick = () => { const d = document.documentElement, dark = d.dataset.theme ? d.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; d.dataset.theme = dark ? 'light' : 'dark'; render(); };
+load(); setInterval(load, 15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+// Duet predictor v3: per-task-type cost and time model, calibrated to the meter.
+//
+//  cost of a turn (weighted tokens) = calls x (0.1 x avg context + new tokens per call)
+//  % of 5h                         = weighted tokens x k   (k fitted from meter ticks)
+//  time                            = calls x seconds per call
+//
+// The biggest source of error is not knowing how many API calls (steps) a task takes:
+// with the step count known, the cost miss drops from ~40% to ~8%. So steps are an input
+// (Claude estimates them from its plan); the task type supplies a default when they aren't.
+// Error bands come from a backtest: every past turn is predicted from the turns before it.
+// Works in node (require) and in the browser (window.DuetPredict).
+(function (root) {
+const CATS = [
+  ['agent', 'Subagent task', ['Agent', 'Task']],
+  ['web', 'Web research', ['WebFetch', 'WebSearch']],
+  ['edit', 'Edit / write files', ['Edit', 'Write', 'NotebookEdit', 'MultiEdit']],
+  ['shell', 'Run commands', ['PowerShell', 'Bash']],
+  ['look', 'Read / search files', ['Read', 'Grep', 'Glob']],
+  ['chat', 'Answer only', null],
+];
+const HISTORY = 60;      // recent turns per type used to fit it
+const MIN_N = 3;         // below this, a type borrows the all-turns fit
+const BACKTEST = 250;    // most recent turns scored
+// Until the meter is calibrated: Duet's measured ~0.15% per short step (~20k weighted tokens)
+const FALLBACK_K = 0.15 / 20000;
+
+function category(t) {
+  for (const [id, , tools] of CATS) if (!tools || tools.some(k => t.tools[k])) return id;
+}
+
+function q(arr, p) {
+  if (!arr.length) return null;
+  const s = [...arr].sort((a, b) => a - b), i = (s.length - 1) * p, lo = Math.floor(i);
+  return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo);
+}
+const med = a => q(a, 0.5);
+
+// one turn -> the quantities the model is built from (all per API call)
+function features(t) {
+  const calls = Math.max(1, t.apiCalls);
+  return {
+    calls,
+    nt: Math.max(0, t.wtok - 0.1 * t.cacheRead) / calls,   // everything except re-reading context
+    gpc: Math.max(0, t.ctx - t.ctxStart) / calls,           // context growth per call
+    spc: t.durationS / calls,
+  };
+}
+
+function fit(turns) {
+  if (!turns.length) return null;
+  const f = turns.map(features);
+  return { n: turns.length, calls: med(f.map(x => x.calls)), nt: med(f.map(x => x.nt)), gpc: med(f.map(x => x.gpc)), spc: med(f.map(x => x.spc)) };
+}
+
+// cost and time of one turn of `calls` API calls starting at context `ctx`
+function turnCost(m, ctx, calls) {
+  calls = calls || m.calls;
+  const growth = m.gpc * calls;
+  return { w: calls * (0.1 * (ctx + growth / 2) + m.nt), secs: calls * m.spc, growth };
+}
+
+function fitAll(history) {
+  const byCat = {};
+  for (const t of history) (byCat[t.cat] = byCat[t.cat] || []).push(t);
+  const all = fit(history.slice(-HISTORY * 2));
+  const models = {};
+  for (const [id] of CATS) {
+    const h = (byCat[id] || []).slice(-HISTORY);
+    models[id] = h.length >= MIN_N ? { ...fit(h), own: true } : all && { ...all, n: h.length, own: false };
+  }
+  return models;
+}
+
+// ---------- calibration: % of limit per weighted token ----------
+function cumAt(calls, ts) { // total w of calls with ts <= t (calls carry running total .c)
+  let lo = 0, hi = calls.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (calls[m].ts <= ts) lo = m + 1; else hi = m; }
+  return lo ? calls[lo - 1].c : 0;
+}
+
+// Uses tick moments: the meter crossed a whole % somewhere between the last reading
+// before a change and the first reading after it. Between two ticks, usage is exactly
+// (difference in %) - only the bracketing calls are uncertain, not +-1% of rounding.
+function calibrate(calls, rows, field, resetField) {
+  let pts = 0, wtok = 0, err = 0, segs = 0, outside = 0;
+  let first = null, last = null; // tick: {v, mid, half}
+  const close = () => {
+    if (first && last && last.v > first.v) { pts += last.v - first.v; wtok += last.mid - first.mid; err += first.half + last.half; segs++; }
+    first = last = null;
+  };
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1], b = rows[i];
+    if (a[field] == null || b[field] == null || a[resetField] !== b[resetField] || b[field] < a[field]) { close(); continue; }
+    const ca = cumAt(calls, a.ts), cb = cumAt(calls, b.ts), d = b[field] - a[field];
+    if (d === 0) continue;
+    if (cb === ca) { outside += d; close(); continue; } // meter moved with no Claude Code work: other use
+    const tick = { v: b[field], mid: (ca + cb) / 2, half: (cb - ca) / 2 };
+    if (d > 1) { // several % inside one bracket: usable as an end, not as a clean start
+      if (!first) { first = { ...tick }; } else last = tick;
+      continue;
+    }
+    if (!first) first = tick; else last = tick;
+  }
+  close();
+  if (!wtok || !pts) return { k: null, pts, wtok, segs, outside };
+  return { k: pts / wtok, pts, wtok, segs, outside, relErr: Math.min(1, err / wtok) };
+}
+
+// ---------- backtest ----------
+function backtest(turns) {
+  const res = [];
+  const start = Math.max(MIN_N, turns.length - BACKTEST);
+  for (let i = start; i < turns.length; i++) {
+    const t = turns[i];
+    const m = fitAll(turns.slice(Math.max(0, i - HISTORY * 6), i))[t.cat];
+    if (!m || !(t.wtok > 0)) continue;
+    const g = turnCost(m, t.ctxStart), k = turnCost(m, t.ctxStart, t.apiCalls); // guessed vs known steps
+    if (!(g.w > 0 && k.w > 0)) continue;
+    res.push({ cat: t.cat, w: t.wtok, s: t.durationS, gw: g.w, gs: g.secs, kw: k.w, ks: k.secs });
+  }
+  return res;
+}
+
+function bands(res, kind) { // kind: 'g' = steps guessed from task type, 'k' = steps known
+  const pw = r => r[kind + 'w'], ps = r => r[kind + 's'];
+  const rw = res.map(r => r.w / pw(r)), rsR = res.filter(r => ps(r) > 0 && r.s > 0), rs = rsR.map(r => r.s / ps(r));
+  return {
+    n: res.length,
+    w: rw.length >= 5 ? [q(rw, 0.2), q(rw, 0.8)] : [0.5, 2],
+    s: rs.length >= 5 ? [q(rs, 0.2), q(rs, 0.8)] : [0.5, 2],
+    errW: res.length ? med(res.map(r => Math.abs(r.w - pw(r)) / pw(r))) : null,
+    errSecs: res.length ? med(res.map(r => Math.abs(r.s - ps(r)))) : null,
+  };
+}
+
+function buildModel(turns, calls, limits) {
+  turns = turns.filter(t => t.apiCalls > 0);
+  for (const t of turns) t.cat = category(t);
+  let c = 0; const cum = calls.map(x => ({ ts: x.ts, c: (c += x.w) }));
+  const models = fitAll(turns);
+  const bt = backtest(turns);
+  const overall = bands(bt, 'g'), known = bands(bt, 'k');
+  const recent = turns.slice(-HISTORY * 4);
+  const cats = CATS.map(([id, label]) => {
+    const mine = bt.filter(r => r.cat === id);
+    const b = mine.length >= 5 ? bands(mine, 'g') : { ...overall, n: mine.length, borrowed: true };
+    return { id, label, share: recent.length ? recent.filter(t => t.cat === id).length / recent.length : 0, count: turns.filter(t => t.cat === id).length, model: models[id], band: b };
+  }).filter(x => x.model).sort((a, b) => b.share - a.share);
+  return { cats, overall, known, k5: calibrate(cum, limits, 'five', 'fiveResets'), kWeek: calibrate(cum, limits, 'week', 'weekResets'), version: 3 };
+}
+
+// ---------- the prediction itself ----------
+// opts: {cat, steps (API calls per turn, optional), turns (default 1), ctx (tokens)}
+function estimate(M, opts) {
+  const cat = M.cats.find(c => c.id === opts.cat) || M.cats[0];
+  const turns = Math.max(1, opts.turns || 1), stepsKnown = opts.steps > 0;
+  let w = 0, secs = 0, ctx = opts.ctx || 0;
+  for (let i = 0; i < turns; i++) { const r = turnCost(cat.model, ctx, stepsKnown ? opts.steps : null); w += r.w; secs += r.secs; ctx += r.growth; }
+  const b = stepsKnown ? M.known : cat.band;
+  const cal = M.k5 && M.k5.k, k = cal || FALLBACK_K, kErr = cal ? M.k5.relErr : 0.5;
+  const kw = M.kWeek && M.kWeek.k;
+  return {
+    cat, turns, steps: stepsKnown ? opts.steps : cat.model.calls, stepsKnown, ctxAfter: ctx, w,
+    pct: w * k, lo: w * b.w[0] * k * (1 - kErr), hi: w * b.w[1] * k * (1 + kErr),
+    week: kw ? w * kw : null,
+    secs, slo: secs * b.s[0], shi: secs * b.s[1],
+    calibrated: !!cal, kErr, band: b,
+  };
+}
+
+const api = { buildModel, estimate, category, CATS, FALLBACK_K };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DuetPredict = api;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,5 +1,13 @@
 # How Claude Duet predicts cost and time (v1, 2026-12-10, Claude Duet Channel 1)
 
+> **v3 update (2026-12-10 15:47 ET, Claude Code on the PC):** read **meter/README.md** for the current method. Summary:
+> - Cost of a turn = steps × (0.1 × chat context in tokens + new tokens per step). Here "steps" means API calls, and parallel tool calls in one reply count once.
+> - This explains v1's findings. Every step re-reads the whole chat, so cost grows with chat length, and tool calls batched into one reply are nearly free.
+> - Calibration, measured in Claude Code with no other sessions running: 1% of 5h ≈ 104k weighted tokens (±4%).
+> - Rule of thumb: one step ≈ 0.1% of 5h per 100k tokens of context, plus ~0.03%.
+> - Accuracy (backtested on 29 turns): with the step count known, cost is within ±11% and time within ±6 s. Guessing steps from the task type alone gives ±35%. So estimate steps from the plan before predicting.
+> - The calibration comes from the Claude Code account on the PC. Re-check it before using it for web chats on another account or plan.
+
 ## Usage predictions (main goal)
 1. Log chat length with every reading: count of messages in the chat so far. Cost per step grows with chat length, so it's the biggest input.
 2. Formula to start from: cost ≈ steps × per-step cost, where per-step cost rises with chat length. Short chat (<20 msgs) ≈ 0.1-0.2% per step; long chat (60+ msgs) ≈ 0.5-1% per step. Fit the numbers as data comes in.

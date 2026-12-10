@@ -4,3 +4,4 @@ Usage measurements logged by Claude Duet (Goofy account) for Joey's Claude usage
 - test-runs.csv: the 12-10 test of 10 common game-dev tasks, guessed vs actual cost and time
 - task-catalog.md: recurring tasks and their measured cost, plus lessons for predicting
 - test-outputs/: experiment-only test pieces, not part of any game
+- meter/: automated meter for Claude Code (status-line readings, dashboard, predictor). meter/README.md has prediction method v3 and its measured accuracy
