@@ -1,5 +1,5 @@
 # Duet usage meter — handoff
-Worker: Claude: Goofy. Updated 2026-12-10 12:43 ET.
+Worker: Claude Duet (on the Goofy account). Updated 2026-12-10 12:45 ET.
 
 ## RESUME HERE
 - Goal: measure Claude usage per action, catalog it, and predict cost before doing a task.
@@ -11,5 +11,6 @@ Worker: Claude: Goofy. Updated 2026-12-10 12:43 ET.
 - Q1: Copy the log to a branch called main too? (currently on the helper branch, which is the default)
 
 ## CHANGELOG
+- [Duet] 2026-12-10 12:45 — worker name corrected to Claude Duet (Joey). Session-start row added to usage-log.csv; reading pending. Files touched: handoff.md, usage-log.csv.
 - [Goofy] 2026-12-10 12:43 — handoff.md added. Files touched: handoff.md.
 - [Goofy] 2026-12-10 12:42 — first push: usage-log.csv, test-runs.csv, task-catalog.md, test-outputs/, README.md.
