@@ -1,5 +1,11 @@
 # Duet usage meter — handoff
-Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:08 ET.
+Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:09 ET.
+
+## STANDING RULES
+- NEW CHANNEL RULE (Joey, 2026-12-10 13:08): tell Joey when starting a new channel/chat would save usage. Trigger: the chat passes ~60 messages, or a short reply alone costs 1% or more of the 5-hour limit. Exception: if a worker wants to keep a long chat on purpose to measure how chat length affects cost, it must tell Joey ahead of time and say why.
+- Take a usage reading before and after every message and log it.
+- Warn Joey before anything predicted to cost over 5% of the 5-hour limit.
+- Log actual time vs the estimate for each action.
 
 ## RESUME HERE
 - Goal: measure Claude usage per action, catalog it, and predict cost before doing a task.
@@ -12,6 +18,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Channel 1] 2026-12-10 13:09 — added STANDING RULES section: new channel rule (Joey 13:08) plus the 3 existing usage rules. Files touched: handoff.md.
 - [Channel 1] 2026-12-10 13:08 — test 12 logged (10 parallel web searches: predicted 1% / 20 s, actual <1% / 8 s); unit costs added to prediction-method.md. Files touched: usage-log.csv, test-runs.csv, prediction-method.md, handoff.md.
 - [Channel 1] 2026-12-10 13:06 — added prediction-method.md (v1); old default branch brought level with main (Joey: go with recommended). Files touched: prediction-method.md, usage-log.csv, handoff.md.
 - [Channel 1] 2026-12-10 12:57 — test 11 (research) logged: predicted 3% and 2 min, actual under 1% and 24 s. Files touched: usage-log.csv, test-runs.csv, task-catalog.md, test-outputs/hosting-research-test.md, handoff.md.
