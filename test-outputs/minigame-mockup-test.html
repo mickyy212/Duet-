@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mockup test: The Muster (triage)</title>
+<style>body{background:#0b0d16;color:#dfe3f0;font-family:monospace;margin:0;padding:16px}
+h1{font-size:18px;color:#f0c060}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.c{border:1px solid #445;padding:10px;background:#141828}.c b{color:#9fd}.bar{height:8px;background:#333;margin:6px 0}.bar i{display:block;height:8px;background:#e55}
+button{background:#22304a;color:#fff;border:1px solid #567;padding:6px 10px;margin-top:6px;font-family:inherit}
+.foot{margin-top:12px;color:#99a}</style></head><body>
+<h1>THE MUSTER — cradle-ring triage (experiment mockup, not in game)</h1>
+<div class="grid" id="g"></div><div class="foot">Crews left: <span id="crews">3</span> · Turn <span id="t">1</span>/6</div>
+<script>
+const bays=[["Hatchery A",70],["Fuel spine",45],["Medbay",85],["Dock 4",30],["Brood vault",60],["Comms",50]];
+let crews=3,t=1;
+function draw(){g.innerHTML=bays.map((b,i)=>`<div class="c"><b>${b[0]}</b><div class="bar"><i style="width:${b[1]}%"></i></div>damage ${b[1]}%<br><button onclick="fix(${i})">Send crew</button></div>`).join('');crewsEl.textContent=crews;tEl.textContent=t}
+const crewsEl=document.getElementById('crews'),tEl=document.getElementById('t');
+function fix(i){if(!crews)return;bays[i][1]=Math.max(0,bays[i][1]-30);crews--;if(!crews){t++;crews=3;bays.forEach(b=>b[1]=Math.min(100,b[1]+8))}draw()}
+draw();
+</script></body></html>

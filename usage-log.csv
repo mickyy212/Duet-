@@ -1,0 +1,8 @@
+time_et,five_hour_pct,week_pct,action_since_last_reading,notes
+2026-12-10 12:27,24,54,baseline,first reading
+2026-12-10 12:29,28,54,"onboarding: 2 replies, connector search, memory write, 1 usage question answered",+4% of 5h; may include other use on account
+2026-12-10 12:31,30,55,"usage-meter design reply: 1 usage read, log file write, memory edit, long reply",+2% of 5h; week ticked 54->55
+2026-12-10 12:33,30,55,"short confirm reply + log write + memory edit",+0% of 5h (under 1%)
+2026-12-10 12:35,31,55,"survey: repo git log (102 commits) + list of 20 recent chats + 1 ack",+1% of 5h; estimate was 5-9%, came in far under
+2026-12-10 12:35,31,55,"catalog reply + file write + memory edit",+0% (under 1%)
+2026-12-10 12:38-12:40,38→42,56,"results turn: catalog update script, memory edit, long reply w/ 2 attachments",+4% of 5h — bigger than any single test; long chat context
