@@ -8,12 +8,14 @@
 5. Note cache hits: a page read from a stored copy is cheaper; log it.
 6. Calibration factor: keep running actual/predicted per task type; multiply the next guess by it. Current: research ~0.3x.
 7. Bucket predictions (<1%, 1-2%, 3-5%, >5%) and score hit rate weekly.
+- Measured unit costs: web search <0.1% each (test 12, short chat).
 
 ## Time predictions (second goal)
 1. Log seconds per tool type (search, page read, file write, git push, helper start).
 2. ETA = sum of tool times + ~10 s per reply; a helper thread adds ~30-60 s startup.
 3. Current guesses run 5-10x long: divide gut guesses by 5 until the log says otherwise.
 4. Separate "my work time" from "waiting on Joey" in the log.
+- Parallel web search: ~1 s each when batched (test 12).
 
 ## Log columns to add
 chat_msgs, steps, tool_calls, cached_reads, other_sessions_running, predicted_pct, actual_pct, predicted_s, actual_s

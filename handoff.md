@@ -1,5 +1,5 @@
 # Duet usage meter — handoff
-Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:06 ET.
+Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:08 ET.
 
 ## RESUME HERE
 - Goal: measure Claude usage per action, catalog it, and predict cost before doing a task.
@@ -12,6 +12,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Channel 1] 2026-12-10 13:08 — test 12 logged (10 parallel web searches: predicted 1% / 20 s, actual <1% / 8 s); unit costs added to prediction-method.md. Files touched: usage-log.csv, test-runs.csv, prediction-method.md, handoff.md.
 - [Channel 1] 2026-12-10 13:06 — added prediction-method.md (v1); old default branch brought level with main (Joey: go with recommended). Files touched: prediction-method.md, usage-log.csv, handoff.md.
 - [Channel 1] 2026-12-10 12:57 — test 11 (research) logged: predicted 3% and 2 min, actual under 1% and 24 s. Files touched: usage-log.csv, test-runs.csv, task-catalog.md, test-outputs/hosting-research-test.md, handoff.md.
 - [Channel 1] 2026-12-10 12:55 — merged claude/loving-albattani-f7iyv2; replaced usage-log.csv with the tracking channel's log (adds 12:52-12:53 readings); worker line set to Claude Duet Channel 1; Q1 answered; branch main created. Files touched: usage-log.csv, handoff.md.
