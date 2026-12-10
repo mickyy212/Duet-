@@ -11,6 +11,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Goal: measure Claude usage per action, catalog it, and predict cost before doing a task.
 - Rules (user): log a usage reading before/after every message; warn before anything predicted over 5% of the 5-hour limit; track actual time vs estimate.
 - Meter: whole % of 5-hour and weekly limit only (1% steps). Cost per step grows with chat length.
+- CLAUDE CODE STATE (16:00): calibration is now 1% of 5h ≈ 115k weighted tokens (±3%, 10 meter ticks). Only 1 logged prediction has been scored so far (cost was 0.6× of predicted, time 4× long). Fixed: a prediction made right at the start of a turn read context as 0. NEXT: (1) after 5 scored predictions, check the step-bias correction; (2) after ~20 meter ticks, fit separate meter weights for cache reads and output instead of assuming 0.1 and 5; (3) look into why time runs long (probably waiting on the user's approvals; split this out as "waiting on the user" like v1's time rule 4); (4) the weekly meter hasn't ticked yet, so there's no weekly calibration.
 - NEW (15:47): prediction method v3 and an automated meter for Claude Code are in meter/. Read meter/README.md first. Formula: steps × (0.1 × context + new tokens/step), with 1% of 5h ≈ 104k weighted tokens. Accuracy: ±11% cost and ±6 s time when the step count is estimated from the plan.
 - Prediction method v1 in prediction-method.md; next tests log chat_msgs, steps, tool_calls, cached_reads, other_sessions_running.
 - Done: 10-task light test (5% of 5h, ~2 min total). Key finding: cost tracks turns/wakes (~0.5-1% each), not tool calls. Next: measure per-turn cost with several identical short turns, and long-chat vs fresh-chat turn. Channel 1 chat is long now; continue in a new channel.
@@ -19,6 +20,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude Code PC] 2026-12-10 16:00 — added CLAUDE.md (startup and rules for Claude Code sessions in this repo), recorded the Claude Code state and next steps, and fixed the context-0 prediction bug in meter/server.js. Files touched: CLAUDE.md, handoff.md, meter/server.js.
 - [Claude Code PC] 2026-12-10 15:47 — added meter/ (status-line logger, dashboard, predictor v3, README with the method and accuracy) and v3 pointers in prediction-method.md and README.md. Raw usage data is not uploaded because it holds prompt text. Files touched: meter/*, prediction-method.md, README.md, handoff.md.
 - [Channel 1] 2026-12-10 13:13 — tests 13-16 logged (page reads, code gen, big file read, meter lag): all under 1% inside one turn; cost tracks turns. Files touched: usage-log.csv, test-runs.csv, prediction-method.md, test-outputs/codegen-test.js, handoff.md.
 - [Channel 1] 2026-12-10 13:09 — added STANDING RULES section: new channel rule (Joey 13:08) plus the 3 existing usage rules. Files touched: handoff.md.

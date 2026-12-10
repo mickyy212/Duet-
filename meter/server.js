@@ -199,13 +199,15 @@ function buildData() {
 
   const sessList = [...sessions.values()].filter(s => s.turns.length).map(s => {
     const last = s.turns[s.turns.length - 1];
+    // a turn that just started has no API calls yet (ctx 0): use the last turn with a real context size
+    const lastWithCtx = [...s.turns].reverse().find(t => t.ctx > 0) || last;
     return {
       id: s.id, project: s.project, turns: s.turns.length, msgs: s.msgs,
       start: s.turns[0].start, end: last.end, firstPrompt: s.turns[0].prompt,
       wtok: s.turns.reduce((a, t) => a + t.wtok, 0),
       output: s.turns.reduce((a, t) => a + t.output, 0),
       d5h: s.turns.reduce((a, t) => a + (t.d5h || 0), 0),
-      lastCtx: last.ctx, lastD5h: last.d5h,
+      lastCtx: lastWithCtx.ctx, lastD5h: last.d5h,
     };
   }).sort((a, b) => new Date(b.end) - new Date(a.end));
 
