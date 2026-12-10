@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pixel bouncing ball (5 s loop)</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; background: #1b1b2a; }
+  canvas { width: 512px; height: 512px; image-rendering: pixelated; border: 4px solid #444; }
+</style>
+</head>
+<body>
+<canvas id="c" width="64" height="64"></canvas>
+<script>
+// 64x64 pixel canvas scaled 8x. Loop is exactly 5 s: 4 bounces, one trip across and back.
+const c = document.getElementById('c'), g = c.getContext('2d');
+const W = 64, H = 64, FLOOR = 54, R = 5, LOOP = 5000, BOUNCES = 4, PEAK = 34;
+const t0 = performance.now();
+
+function frame(now) {
+  const t = ((now - t0) % LOOP) / LOOP;           // 0..1 over 5 s
+  const b = (t * BOUNCES) % 1;                    // 0..1 within one bounce
+  const h = 4 * PEAK * b * (1 - b);               // parabola = gravity
+  const xPhase = t < 0.5 ? t * 2 : 2 - t * 2;     // across and back
+  const x = Math.round(R + 2 + xPhase * (W - 2 * R - 4));
+  const squash = h < 3 ? 1 - (3 - h) / 6 : 1;     // squash near the floor
+  const ry = Math.max(2, Math.round(R * squash)), rx = Math.round(R * (2 - squash));
+  const y = Math.round(FLOOR - h - ry);
+
+  g.fillStyle = '#2b2d42'; g.fillRect(0, 0, W, H);           // sky
+  g.fillStyle = '#4a4e69'; g.fillRect(0, FLOOR, W, H - FLOOR); // floor
+  const sw = Math.max(2, Math.round(rx * (1 - h / PEAK * 0.6)));
+  g.fillStyle = '#22223b'; g.fillRect(x - sw, FLOOR, sw * 2, 2); // shadow
+
+  for (let py = -ry; py <= ry; py++)               // pixel ellipse
+    for (let px = -rx; px <= rx; px++) {
+      if ((px * px) / (rx * rx) + (py * py) / (ry * ry) > 1) continue;
+      g.fillStyle = (px < 0 && py < 0 && px * px + py * py < rx * ry * 0.4) ? '#ffb4a2' : '#e63946';
+      g.fillRect(x + px, y + ry + py, 1, 1);
+    }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

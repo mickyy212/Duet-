@@ -168,6 +168,59 @@ function estimate(M, opts) {
   };
 }
 
-const api = { buildModel, estimate, category, CATS, FALLBACK_K };
+// ---------- prompt -> task type and steps ----------
+// Nearest neighbours over past prompts (TF-IDF cosine on words). The k most similar
+// finished turns vote on the task type; their API-call counts give the step estimate
+// (similarity-weighted median). No match -> null, and the caller falls back to cat/steps.
+const STOP = new Set('the and for you your that this with can are was but not have from what will just then them they there their its into out about also make made want need like get got one all any how why use when which please could would should now let lets yes'.split(' '));
+const words = s => ((s || '').toLowerCase().replace(/<[^>]+>/g, ' ').match(/[a-z0-9][a-z0-9_.-]{2,}/g) || []).filter(w => !STOP.has(w));
+
+function promptIndex(turns) {
+  const docs = turns.filter(t => t.prompt && t.apiCalls > 0).map(t => ({ t, w: words(t.prompt) })).filter(d => d.w.length);
+  const df = {};
+  for (const d of docs) for (const w of new Set(d.w)) df[w] = (df[w] || 0) + 1;
+  const idf = w => Math.log((docs.length + 1) / ((df[w] || 0) + 1)) + 1;
+  const vec = ws => { const v = {}; for (const w of ws) v[w] = (v[w] || 0) + idf(w); let n = 0; for (const k in v) n += v[k] * v[k]; return { v, n: Math.sqrt(n) || 1 }; };
+  for (const d of docs) d.vec = vec(d.w);
+  return { docs, vec, size: docs.length };
+}
+
+function guessFromPrompt(index, prompt, k = 5, minSim = 0.12) {
+  const ws = words(prompt);
+  if (!ws.length || !index.docs.length) return null;
+  const qv = index.vec(ws);
+  const hits = index.docs.map(d => {
+    let dot = 0; for (const w in qv.v) if (d.vec.v[w]) dot += qv.v[w] * d.vec.v[w];
+    return { t: d.t, sim: dot / (qv.n * d.vec.n) };
+  }).filter(h => h.sim >= minSim).sort((a, b) => b.sim - a.sim).slice(0, k);
+  if (!hits.length) return null;
+  const votes = {};
+  for (const h of hits) votes[h.t.cat] = (votes[h.t.cat] || 0) + h.sim;
+  const cat = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0];
+  const pts = hits.map(h => [h.t.apiCalls, h.sim]).sort((a, b) => a[0] - b[0]);
+  const half = pts.reduce((a, p) => a + p[1], 0) / 2;
+  let acc = 0, steps = pts[pts.length - 1][0];
+  for (const [s, w] of pts) { acc += w; if (acc >= half) { steps = s; break; } }
+  return {
+    cat, steps, confidence: hits[0].sim,
+    neighbours: hits.map(h => ({ sim: +h.sim.toFixed(2), cat: h.t.cat, steps: h.t.apiCalls, secs: Math.round(h.t.durationS || 0), prompt: h.t.prompt.slice(0, 60) })),
+  };
+}
+
+// Fallback when no past prompt is close: task type from keywords (first rule that matches wins).
+const KEYWORDS = [
+  ['agent', /\b(sub-?agents?|in parallel|fan out)\b/],
+  ['web', /\b(research|web ?search|search (the )?(web|online)|look up|online|latest|news|prices?|https?:\/\/|website)\b/],
+  ['edit', /\b(make|create|build|write|add|fix|implement|refactor|rename|change|update|generate|animation|page|script|app|game|component|function|feature)\b/],
+  ['shell', /\b(run|install|push|commit|deploy|restart|start|test|npm|git|build|status)\b/],
+  ['look', /\b(read|find|where|grep|summari[sz]e|review|explain (the|this) (code|file))\b/],
+];
+function keywordCat(prompt) {
+  const p = (prompt || '').toLowerCase();
+  for (const [id, re] of KEYWORDS) if (re.test(p)) return id;
+  return 'chat';
+}
+
+const api = { buildModel, estimate, category, CATS, FALLBACK_K, promptIndex, guessFromPrompt, keywordCat };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DuetPredict = api;
 })(typeof window !== 'undefined' ? window : globalThis);

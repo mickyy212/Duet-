@@ -38,6 +38,15 @@ Quick rule of thumb: **one step ≈ 0.1% of 5h per 100k context, plus ~0.03%.**
 - Stretches where the meter moved with no Claude Code activity are counted as outside use and skipped.
 - Using claude.ai at the same time as Claude Code inflates k. Calibrate with other sessions closed (Duet "dirty reading" rule).
 
+### Prediction from the prompt itself (added 2026-12-10)
+`/api/predict?prompt=<the request>` guesses the task type and step count from the prompt text, so no hand-picked `cat`/`steps` is needed.
+- Method: find the 5 most similar past prompts (TF-IDF cosine over words, similarity ≥ 0.12). They vote on the task type, and their API-call counts give the steps (similarity-weighted median). Cost and time then come from the v3 formula above.
+- It learns only from finished turns (ended over 2 min ago). The prompts come from the local transcripts, so nothing new is stored and no prompt text goes into the repo.
+- Given `prompt` together with `cat`/`steps`, the response carries both estimates (`fromPrompt` holds the prompt one). Both are logged; the prompt one is labeled `[prompt]` and is scored separately (`model.promptPreds`), so it doesn't change Claude's step-bias correction.
+- **Dashboard prompt box** ("Predict before you ask"): paste a prompt and get usage % and ETA with ranges. Nothing runs and nothing is logged. By default it assumes a fresh chat where the prompt is the only message (`fresh=1`: context = median first-call context of past sessions, ~38k). A checkbox switches to the current chat's context.
+- When the closest past prompt is under 0.3 similarity, the task type comes from keyword rules and the steps are that type's typical count. The response's `basis` field says which was used.
+- `model.promptBacktest` guesses each past turn only from the turns before it. First result (37 turns): 21 had a match, task type was right 29% of the time, and actual steps were 0.67–2.2× the guess (middle 60%). Too little history to trust yet. Recheck after about 100 turns.
+
 ## Install (on the PC)
 1. Put this folder at `C:\Users\<you>\duet-meter`.
 2. In `~/.claude/settings.json`, set `"statusLine": {"type":"command","command":"node \"C:/Users/<you>/duet-meter/statusline.js\""}`.

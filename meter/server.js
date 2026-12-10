@@ -6,7 +6,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { buildModel, estimate, category } = require('./predict');
+const { buildModel, estimate, category, promptIndex, guessFromPrompt, keywordCat } = require('./predict');
+const PROMPT_TAG = '[prompt] '; // label prefix for predictions made by the prompt estimator
 
 const PORT = +process.argv[2] || +process.env.PORT || 3457;
 const ROOT = __dirname;
@@ -215,6 +216,7 @@ function buildData() {
   try { model = buildModel(turns, calls, limits); } catch (err) { model = { error: String(err.stack || err) }; }
   for (const t of turns) t.cat = t.cat || category(t);
   try { if (model && !model.error) scorePredictions(model, turns); } catch (err) { model.predError = String(err); }
+  try { if (model && !model.error) model.promptBacktest = promptBacktest(turns); } catch (err) { model.promptError = String(err); }
   for (const t of turns) { delete t.callLog; delete t.subLog; }
   return { generated: Date.now(), now, limits, turns, sessions: sessList, hasStatusline: !!now, model };
 }
@@ -247,7 +249,12 @@ function scorePredictions(model, turns) {
     const finished = turns.indexOf(t) < turns.length - 1 || Date.now() - Date.parse(t.end) > 120e3;
     return { ...p, done: finished, actualSteps: after.length, actualPct: k ? w * k : null, actualSecs: (Date.parse(t.end) - p.ts) / 1000, inBand: k ? (w * k >= p.lo && w * k <= p.hi) : null };
   });
-  const done = preds.filter(p => p.done && p.known && p.actualSteps > 0);
+  const fromPrompt = preds.filter(p => p.label.startsWith(PROMPT_TAG.trim()) && p.done && p.actualSteps > 0);
+  model.promptPreds = { n: fromPrompt.length,
+    pctErr: fromPrompt.length && k ? fromPrompt.map(p => Math.abs(p.actualPct - p.pct) / p.pct).sort((a, b) => a - b)[Math.floor(fromPrompt.length / 2)] : null,
+    inBand: fromPrompt.length ? fromPrompt.filter(p => p.inBand).length / fromPrompt.length : null };
+  // step bias corrects Claude's own step guesses only
+  const done = preds.filter(p => p.done && p.known && p.actualSteps > 0 && !p.label.startsWith(PROMPT_TAG.trim()));
   const ratios = done.map(p => p.actualSteps / p.steps).sort((a, b) => a - b);
   const medRatio = ratios.length ? ratios[Math.floor(ratios.length / 2)] : null;
   model.predLog = preds.slice(-30);
@@ -255,6 +262,20 @@ function scorePredictions(model, turns) {
   model.stepBias = { n: done.length, ratio: medRatio, applied: done.length >= 5 && medRatio ? medRatio : 1,
     pctErr: done.filter(p => p.actualPct != null).map(p => Math.abs(p.actualPct - p.pct) / p.pct).sort((a, b) => a - b)[Math.floor(done.length / 2)] ?? null,
     inBand: done.length ? done.filter(p => p.inBand).length / done.length : null };
+}
+
+// Turns usable for learning prompt -> steps: finished ones only (not a turn still running).
+const finishedTurns = turns => turns.filter(t => t.apiCalls > 0 && Date.now() - Date.parse(t.end) > 120e3);
+
+// Score the prompt estimator on history: each turn guessed only from the turns before it.
+function promptBacktest(turns) {
+  const done = finishedTurns(turns), res = [];
+  for (let i = Math.max(5, done.length - 100); i < done.length; i++) {
+    const g = guessFromPrompt(promptIndex(done.slice(0, i)), done[i].prompt);
+    if (g) res.push({ catOk: g.cat === done[i].cat, ratio: done[i].apiCalls / g.steps });
+  }
+  const r = res.map(x => x.ratio).sort((a, b) => a - b), qq = p => r.length ? r[Math.floor((r.length - 1) * p)] : null;
+  return { n: res.length, of: Math.max(0, done.length - Math.max(5, done.length - 100)), catAcc: res.length ? res.filter(x => x.catOk).length / res.length : null, stepRatio: [qq(0.2), qq(0.5), qq(0.8)] };
 }
 
 // ---------- http ----------
@@ -274,12 +295,36 @@ const server = http.createServer((req, res) => {
     // /api/predict?cat=edit&steps=6&turns=1&ctx=90000  (ctx defaults to the current chat's context)
     try {
       const D = buildData(), p = url.searchParams;
-      const ctx = p.has('ctx') ? +p.get('ctx') : (D.sessions[0] ? D.sessions[0].lastCtx : 30000);
-      const guess = +p.get('steps') || 0, bias = (D.model.stepBias && D.model.stepBias.applied) || 1;
-      const e = estimate(D.model, { cat: p.get('cat'), steps: guess ? guess * bias : 0, turns: +p.get('turns') || 1, ctx });
+      // fresh=1: a new chat. Its context = median first-call context of past first turns (system prompt + tools + CLAUDE.md)
+      const firsts = D.turns.filter(t => t.turn === 1 && t.ctxStart > 0).map(t => t.ctxStart).sort((a, b) => a - b);
+      const freshCtx = firsts.length ? firsts[Math.floor(firsts.length / 2)] : 20000;
+      const ctx = p.has('ctx') ? +p.get('ctx') : p.get('fresh') === '1' ? freshCtx : (D.sessions[0] ? D.sessions[0].lastCtx : 30000);
       const sid = p.get('session') || (D.now && D.now.session_id) || (D.sessions[0] && D.sessions[0].id);
-      if (p.get('log') !== '0') logPrediction(sid, { ...e, steps: guess || e.steps }, ctx, p.get('label'));
-      const out = { cat: e.cat.id, stepsGuessed: guess || null, stepBias: bias, steps: e.steps, stepsKnown: e.stepsKnown, turns: e.turns, ctx, pct: e.pct, lo: e.lo, hi: e.hi, week: e.week, secs: e.secs, slo: e.slo, shi: e.shi, calibrated: e.calibrated, kErr: e.kErr, fiveNow: D.now && D.now.five };
+      const turnsN = +p.get('turns') || 1, label = p.get('label') || '', log = p.get('log') !== '0';
+      const pack = (e, extra) => ({ cat: e.cat.id, steps: e.steps, stepsKnown: e.stepsKnown, turns: e.turns, ctx, pct: e.pct, lo: e.lo, hi: e.hi, week: e.week, secs: e.secs, slo: e.slo, shi: e.shi, calibrated: e.calibrated, kErr: e.kErr, ...extra });
+
+      // prompt estimator: ?prompt=<the user's request>. Learns from finished turns only.
+      let fromPrompt = null;
+      if (p.get('prompt')) {
+        const g = guessFromPrompt(promptIndex(finishedTurns(D.turns)), p.get('prompt'));
+        // weak match (< 0.3 similarity): take the type from keywords and that type's typical steps
+        const close = g && g.confidence >= 0.3;
+        const cat = close ? g.cat : keywordCat(p.get('prompt'));
+        const e = estimate(D.model, { cat, steps: close ? g.steps : 0, turns: turnsN, ctx });
+        fromPrompt = pack(e, { basis: close ? 'similar past prompts' : 'keywords + typical steps for this type', confidence: g ? +g.confidence.toFixed(2) : 0, neighbours: g ? g.neighbours : [], backtest: D.model.promptBacktest });
+        if (log) logPrediction(sid, e, ctx, PROMPT_TAG + (label || p.get('prompt')));
+      }
+
+      // Claude's own estimate: ?cat=&steps= (if only a prompt is given, this is the prompt estimate)
+      const guess = +p.get('steps') || 0, bias = (D.model.stepBias && D.model.stepBias.applied) || 1;
+      let out;
+      if (p.get('cat') || guess || !fromPrompt) {
+        const e = estimate(D.model, { cat: p.get('cat'), steps: guess ? guess * bias : 0, turns: turnsN, ctx });
+        if (log) logPrediction(sid, { ...e, steps: guess || e.steps }, ctx, label);
+        out = pack(e, { stepsGuessed: guess || null, stepBias: bias });
+        if (fromPrompt) out.fromPrompt = fromPrompt;
+      } else out = { ...fromPrompt, source: 'prompt' };
+      out.fiveNow = D.now && D.now.five;
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify(out));
     } catch (err) { res.writeHead(500, { 'content-type': 'text/plain' }); res.end(String(err.stack || err)); }

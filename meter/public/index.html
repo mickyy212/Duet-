@@ -112,6 +112,18 @@ th { color:var(--text-secondary); font-weight:500; position:sticky; top:0; backg
     </div>
     <div class="card">
       <h2>Predict before you ask</h2>
+      <p class="sub">Paste a prompt to see what it would cost and how long it would take. Nothing is sent to Claude or run.</p>
+      <textarea id="pp-text" rows="3" style="width:100%;box-sizing:border-box;font:inherit;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:8px" placeholder="Put prompt here, e.g. &quot;Make a 5-second pixel animation of a bouncing ball&quot;"></textarea>
+      <div style="display:flex;gap:12px;align-items:center;margin:8px 0;flex-wrap:wrap">
+        <button id="pp-go">Predict</button>
+        <label style="font-size:13px"><input type="checkbox" id="pp-current"> in the current chat instead (default: a fresh chat)</label>
+      </div>
+      <div class="pred" id="pp-res" style="display:none">
+        <div><div class="muted" style="font-size:12px">Usage (% of 5-hour limit)</div><div class="out" id="pp-pct">–</div></div>
+        <div><div class="muted" style="font-size:12px">ETA</div><div class="out" id="pp-time">–</div></div>
+      </div>
+      <p class="sub" id="pp-note"></p>
+      <h2 style="margin-top:16px;font-size:14px">Manual</h2>
       <p class="sub">Duet method v2: each task type learns its usual API calls, new tokens and seconds per call from your turns. Cost scales with the chat's current context size, and a meter-calibrated rate converts it to % of the 5-hour limit. Ranges are the middle 60% of past misses.</p>
       <div class="pred">
         <label>Task type<select id="p-cat"></select></label>
@@ -403,7 +415,30 @@ async function load() {
 }
 $('range').onchange = render; $('proj').onchange = render;
 $('p-steps').oninput = predict; $('p-calls').oninput = predict; $('p-cat').onchange = predict; $('p-ctx').oninput = e => { e.target.dataset.touched = 1; predict(); };
-$('theme').onclick = () => { const d = document.documentElement, dark = d.dataset.theme ? d.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; d.dataset.theme = dark ? 'light' : 'dark'; render(); };
+// prompt box: estimate only (log=0), nothing runs
+async function promptPredict() {
+  const text = $('pp-text').value.trim(); if (!text) return;
+  const qs = new URLSearchParams({ prompt: text, log: '0' });
+  if (!$('pp-current').checked) qs.set('fresh', '1'); // server uses the measured context of a new chat's first turn
+  $('pp-note').textContent = 'Predicting…';
+  try {
+    const r = await (await fetch('/api/predict?' + qs)).json();
+    $('pp-res').style.display = '';
+    $('pp-pct').innerHTML = `${fmtP(r.pct)} <span class="muted" style="font-size:13px">(${fmtP(r.lo)}–${fmtP(r.hi)})</span>`;
+    const done = new Date(Date.now() + r.secs * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    $('pp-time').innerHTML = `${fmtDur(r.secs)} <span class="muted" style="font-size:13px">(${fmtDur(r.slo)}–${fmtDur(r.shi)}) · done ~${done}</span>`;
+    const label = (DATA && DATA.model && DATA.model.cats.find(c => c.id === r.cat) || {}).label || r.cat;
+    const notes = [`Read as <b>${esc(label)}</b>, ~${Math.round(r.steps)} steps, based on ${esc(r.basis)}. Context ${Math.round(r.ctx / 1000)}k tokens.` +
+      (r.week != null ? ` Weekly: ~${fmtP(r.week)}.` : ' Weekly meter not calibrated yet.') + (r.fiveNow != null ? ` 5h now ${r.fiveNow}% → ~${Math.round(r.fiveNow + r.pct)}% after.` : '')];
+    if (r.hi > 5) notes.push('<b>Over 5% at the top of the range: Claude should warn before running this.</b>');
+    if (r.neighbours && r.neighbours.length) notes.push('Closest past prompts: ' + r.neighbours.slice(0, 3).map(n => `“${esc(n.prompt)}” (${n.steps} steps, ${n.secs} s, match ${n.sim})`).join('; '));
+    if (r.backtest && r.backtest.n) notes.push(`Prompt-guess track record so far: task type right ${Math.round(r.backtest.catAcc * 100)}% of ${r.backtest.n} past turns. Steps are only a rough guess until there's more history.`);
+    $('pp-note').innerHTML = notes.join('<br>');
+  } catch (e) { $('pp-note').textContent = 'Could not reach the server: ' + e.message; }
+}
+$('pp-go').onclick = promptPredict;
+$('pp-text').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) promptPredict(); };
+$('theme').onclick =() => { const d = document.documentElement, dark = d.dataset.theme ? d.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; d.dataset.theme = dark ? 'light' : 'dark'; render(); };
 load(); setInterval(load, 15000);
 </script>
 </body>

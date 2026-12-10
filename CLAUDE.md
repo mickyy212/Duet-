@@ -13,6 +13,7 @@ The goal of this repo: measure Claude usage per action, and **predict cost (% of
 - **Predict before any non-trivial task.** Estimate the steps (API calls) from your plan, then call
   `GET http://127.0.0.1:3457/api/predict?cat=<shell|edit|chat|web|agent|look>&steps=<n>&label=<short task>`
   and quote the % and time with their ranges. Each call is logged and later scored against what the turn really used.
+  Also add `&prompt=<the user's request, URL-encoded>`. The response then includes `fromPrompt`, a second estimate guessed from similar past prompts. It's logged separately so the two can be compared.
 - Warn the user and wait before anything whose upper range is over 5% of the 5-hour limit.
 - New-chat rule: suggest a fresh session once the chat passes ~60 messages, or when a short reply costs 1%+ (context over ~150k tokens makes every step expensive).
 - **The repo is public.** Never commit `data/`, `state/`, prompt text, usernames or emails. Show the user the staged diff and get a yes before every push.
