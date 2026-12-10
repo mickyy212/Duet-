@@ -19,3 +19,9 @@ time_et,five_hour_pct,week_pct,action_since_last_reading,notes
 2026-12-10 12:56-13:05,60→61,59→60,"idle gap / other use",+1% of 5h
 2026-12-10 13:05,61,60,"Channel 1 start: sync old default branch + add prediction-method.md",est <1% and ~1 min
 2026-12-10 13:06,61→61,60→60,"TEST 12 batch: 10 web searches in parallel (clean: no other session running; channel ~40 msgs)",+0% (under 1%). Predicted 1% / 20 s; actual <1% / 8 s. So 1 search < 0.1%.
+2026-12-10 13:08-13:10,61→63,60→60,"between turns: 3 short replies + helper push + rule write",+2% of 5h across ~3 turns => ~0.5-1% per turn start
+2026-12-10 13:10,63→63,60→60,"TEST 13: 10 page reads in parallel",+0%. Predicted 1% / 30 s; actual <1% / 12 s
+2026-12-10 13:10,63→63,60→60,"TEST 14: write 230-line JS file + run it",+0%. Predicted 1% / 30 s; actual <1% / 24 s
+2026-12-10 13:11,63→63,60→60,"TEST 15: read 750-line (~55 KB) file into context",+0%. Predicted 1%; actual <1% / 4 s
+2026-12-10 13:12,63→63,60→60,"TEST 16: meter lag check, re-read after 60 s",no change; no sign of delayed meter updates
+2026-12-10 13:12,63,60,"Channel 1: push tests 13-16 to repo",est <1% and ~1 min

@@ -19,3 +19,10 @@
 
 ## Log columns to add
 chat_msgs, steps, tool_calls, cached_reads, other_sessions_running, predicted_pct, actual_pct, predicted_s, actual_s
+
+## Findings from tests 13-16 (2026-12-10 13:10-13:12, Channel 1)
+- Inside one turn, batches of 10 page reads, a 230-line code write, and a 14k-token file read each cost under 1%. Four tests together: 63 -> 63.
+- The meter moved between turns instead: 61 -> 63 over ~3 short turns + a helper push. Best current model: each turn (wake) costs ~0.5-1% because the whole chat and setup are re-read; actions inside a turn add little until the chat is long.
+- So: predict by number of turns/wakes, not number of tool calls. Batch work into one turn to save usage.
+- Time: guesses still ~2x long for single tools (was 5-10x).
+- Next: measure per-turn cost directly (several identical short turns), and a long-chat turn vs a fresh-chat turn.

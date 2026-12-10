@@ -1,5 +1,5 @@
 # Duet usage meter — handoff
-Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:09 ET.
+Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:13 ET.
 
 ## STANDING RULES
 - NEW CHANNEL RULE (Joey, 2026-12-10 13:08): tell Joey when starting a new channel/chat would save usage. Trigger: the chat passes ~60 messages, or a short reply alone costs 1% or more of the 5-hour limit. Exception: if a worker wants to keep a long chat on purpose to measure how chat length affects cost, it must tell Joey ahead of time and say why.
@@ -12,12 +12,13 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Rules (user): log a usage reading before/after every message; warn before anything predicted over 5% of the 5-hour limit; track actual time vs estimate.
 - Meter: whole % of 5-hour and weekly limit only (1% steps). Cost per step grows with chat length.
 - Prediction method v1 in prediction-method.md; next tests log chat_msgs, steps, tool_calls, cached_reads, other_sessions_running.
-- Done: 10-task light test (5% of 5h, ~2 min total). Next: measure real full-size tasks as they happen.
+- Done: 10-task light test (5% of 5h, ~2 min total). Key finding: cost tracks turns/wakes (~0.5-1% each), not tool calls. Next: measure per-turn cost with several identical short turns, and long-chat vs fresh-chat turn. Channel 1 chat is long now; continue in a new channel.
 
 ## OPEN QUESTIONS
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Channel 1] 2026-12-10 13:13 — tests 13-16 logged (page reads, code gen, big file read, meter lag): all under 1% inside one turn; cost tracks turns. Files touched: usage-log.csv, test-runs.csv, prediction-method.md, test-outputs/codegen-test.js, handoff.md.
 - [Channel 1] 2026-12-10 13:09 — added STANDING RULES section: new channel rule (Joey 13:08) plus the 3 existing usage rules. Files touched: handoff.md.
 - [Channel 1] 2026-12-10 13:08 — test 12 logged (10 parallel web searches: predicted 1% / 20 s, actual <1% / 8 s); unit costs added to prediction-method.md. Files touched: usage-log.csv, test-runs.csv, prediction-method.md, handoff.md.
 - [Channel 1] 2026-12-10 13:06 — added prediction-method.md (v1); old default branch brought level with main (Joey: go with recommended). Files touched: prediction-method.md, usage-log.csv, handoff.md.
