@@ -34,3 +34,7 @@ A01,2026-12-11,animation,1,61.1,,61.7,,,,,,0,,0.6,n,opus-5.5,precise 5h reading;
 P01,2026-12-11,chat,1,61.7,,62.3,,,,,,0,,0.6,n,opus-5.5,precise 5h reading; Medium effort; A01 attempt with no animation (logged as P01-type); fresh chat; "How do ocean tides work?"; multi-paragraph answer; used a tool
 P01,2026-12-11,chat,1,62.3,,62.8,,,,,,0,,0.5,n,opus-5.5,precise 5h reading; Medium effort; A01 attempt with no animation (logged as P01-type); fresh chat; "How does a rainbow form?"; multi-paragraph answer; used a tool
 DRV,2026-12-11,driver,0,62.8,,63.2,,,,,,0,,0.4,n,,precise 5h reading; Medium effort; 2 driver steps (CSV append + reading batch) ≈0.2%/step; session ~60k
+DRV,2026-12-11,driver,0,63.2,,63.7,,,,,,0,,0.5,n,,precise 5h reading; Medium effort; ~4 driver steps over 2 turns (commit+push, check, reply, batch call) ≈0.12%/step; session ~65k
+A01,2026-12-11,animation,1,63.7,,64.3,,,,,,0,,0.6,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; "Why does the Moon have phases?"; reply made a ready-made animation (Used 2 tools); 3 units in one batch
+A01,2026-12-11,animation,1,64.3,,64.9,,,,,,0,,0.6,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; "How does a refrigerator keep food cold?"; reply made a ready-made animation (Used 2 tools)
+P01,2026-12-11,chat,1,64.9,,65.5,,,,,,0,,0.6,n,opus-5.5,precise 5h reading; Medium effort; A01 attempt with no animation (logged as P01-type); fresh chat; "How does a lever make lifting easier?"; multi-paragraph answer; used a tool
