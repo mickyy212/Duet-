@@ -1,0 +1,34 @@
+// Fit per-reply-type browser (claude.ai) costs from results.csv precise-mode rows.
+// Usage: node browser-calibration/fit.js   -> prints the table and writes browser-costs.json
+// Paste the printed BROWSER_COSTS into meter/predict.js after a refit.
+const fs = require('fs'), path = require('path');
+const rows = fs.readFileSync(path.join(__dirname, 'results.csv'), 'utf8').trim().split('\n').slice(1)
+  .map(l => l.split(',')).map(c => ({ piece: c[0], units: +c[3], pct: +c[14], model: c[16], notes: c.slice(17).join(',') }))
+  .filter(r => /precise/.test(r.notes));
+
+// piece -> reply type (fresh chat, Opus 5.5 Medium unless noted)
+const TYPE = { P01: 'short', P03: 'short', A01: 'animation', S02: 'long', S03: 'code', S04: 'web', S05: 'read', S08: 'artifact' };
+const LABEL = {
+  short: 'Short answer (1-3 sentences)', followup: 'Short follow-up in the same short chat', animation: 'How/why answer with a ready-made animation',
+  long: '~600-word answer', code: '~120-line code reply', web: 'Answer with 3 web searches', read: 'Read 1 repo file + summary',
+  artifact: 'Small HTML artifact', driver: 'One step of a driver session (~45-75k context)',
+};
+const groups = {};
+for (const r of rows) {
+  if (r.units !== 1 && r.piece !== 'DRV') continue;                 // lumped multi-unit rows left out
+  let type = TYPE[r.piece];
+  if (r.piece === 'P02') type = /new chat/.test(r.notes) ? 'short' : 'followup';
+  if (r.piece === 'A01' && /same chat/.test(r.notes)) type = 'followup';
+  if (r.piece === 'DRV') { if (!/1 driver step/.test(r.notes) || /NOT clean/.test(r.notes)) continue; type = 'driver'; }
+  if (!type) continue;
+  const fix = r.notes.match(/unit ≈\s*([\d.]+)/);                   // corrected value when a driver step leaked in
+  (groups[type] = groups[type] || []).push(fix ? +fix[1] : r.pct);
+}
+const out = {};
+for (const [t, v] of Object.entries(groups)) {
+  const n = v.length, mean = v.reduce((a, b) => a + b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0.1;
+  out[t] = { label: LABEL[t], n, pct: +mean.toFixed(2), lo: +Math.max(0, Math.min(...v) - 0.05).toFixed(2), hi: +(Math.max(...v) + 0.05).toFixed(2), sd: +sd.toFixed(2) };
+}
+fs.writeFileSync(path.join(__dirname, 'browser-costs.json'), JSON.stringify(out, null, 2) + '\n');
+console.log('const BROWSER_COSTS = ' + JSON.stringify(out, null, 2) + ';');

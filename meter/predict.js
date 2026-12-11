@@ -221,6 +221,23 @@ function keywordCat(prompt) {
   return 'chat';
 }
 
-const api = { buildModel, estimate, category, CATS, FALLBACK_K, promptIndex, guessFromPrompt, keywordCat };
+// ---------- browser mode: claude.ai replies (precise-mode calibration, Opus 5.5 Medium) ----------
+// % of 5h per reply, fitted by browser-calibration/fit.js from results.csv. Refit and paste after new runs.
+// lo/hi = observed range ±0.05 (the 0.1% reading resolution). secs = rough reply time seen while measuring.
+const BROWSER_COSTS = {"short":{"label":"Short answer (1-3 sentences)","n":10,"pct":0.5,"lo":0.35,"hi":0.65,"sd":0.07},"followup":{"label":"Short follow-up in the same short chat","n":4,"pct":0.13,"lo":0.05,"hi":0.25,"sd":0.05},"driver":{"label":"One step of a driver session (~45-75k context)","n":8,"pct":0.23,"lo":0.15,"hi":0.35,"sd":0.05},"animation":{"label":"How/why answer with a ready-made animation","n":3,"pct":0.6,"lo":0.55,"hi":0.65,"sd":0},"code":{"label":"~120-line code reply","n":4,"pct":0.63,"lo":0.55,"hi":0.75,"sd":0.05},"long":{"label":"~600-word answer","n":3,"pct":0.57,"lo":0.45,"hi":0.75,"sd":0.12},"web":{"label":"Answer with 3 web searches","n":6,"pct":0.9,"lo":0.65,"hi":1.15,"sd":0.17},"artifact":{"label":"Small HTML artifact","n":6,"pct":1.3,"lo":1.05,"hi":1.55,"sd":0.14},"read":{"label":"Read 1 repo file + summary","n":3,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.1}};
+const BROWSER_SECS = { short: 15, followup: 10, animation: 25, long: 40, code: 40, web: 45, read: 40, artifact: 70, driver: 10 };
+// browserEstimate({ type: 'web', units: 2, followups: 1, driverSteps: 3 })
+// units = fresh-chat replies of that type; followups = short follow-ups in the same chat;
+// driverSteps = steps of a Claude session driving the browser (0 if a person types).
+function browserEstimate({ type = 'short', units = 1, followups = 0, driverSteps = 0 } = {}) {
+  const c = BROWSER_COSTS[type];
+  if (!c) throw new Error('unknown browser type: ' + type + ' (one of ' + Object.keys(BROWSER_COSTS).join(', ') + ')');
+  const parts = [[c, units], [BROWSER_COSTS.followup, followups], [BROWSER_COSTS.driver, driverSteps]].filter(([, n]) => n > 0);
+  const sum = k => +parts.reduce((a, [x, n]) => a + x[k] * n, 0).toFixed(2);
+  const secs = units * BROWSER_SECS[type] + followups * BROWSER_SECS.followup + driverSteps * BROWSER_SECS.driver;
+  return { mode: 'browser', type, label: c.label, units, followups, driverSteps, pct: sum('pct'), lo: sum('lo'), hi: sum('hi'), secs, n: c.n };
+}
+
+const api = { buildModel, estimate, category, CATS, FALLBACK_K, promptIndex, guessFromPrompt, keywordCat, browserEstimate, BROWSER_COSTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DuetPredict = api;
 })(typeof window !== 'undefined' ? window : globalThis);

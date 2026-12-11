@@ -6,7 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { buildModel, estimate, category, promptIndex, guessFromPrompt, keywordCat } = require('./predict');
+const { buildModel, estimate, category, promptIndex, guessFromPrompt, keywordCat, browserEstimate } = require('./predict');
 const PROMPT_TAG = '[prompt] '; // label prefix for predictions made by the prompt estimator
 
 const PORT = +process.argv[2] || +process.env.PORT || 3457;
@@ -294,6 +294,13 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/predict') {
     // /api/predict?cat=edit&steps=6&turns=1&ctx=90000  (ctx defaults to the current chat's context)
     try {
+      // browser mode: /api/predict?mode=browser&type=web&units=2&followups=0&driver=0 (claude.ai replies, no Claude Code turn)
+      if (url.searchParams.get('mode') === 'browser') {
+        const b = url.searchParams, e = browserEstimate({ type: b.get('type') || 'short', units: +(b.get('units') || 1), followups: +b.get('followups') || 0, driverSteps: +b.get('driver') || 0 });
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify(e));
+        return;
+      }
       const D = buildData(), p = url.searchParams;
       // fresh=1: a new chat. Its context = median first-call context of past first turns (system prompt + tools + CLAUDE.md)
       const firsts = D.turns.filter(t => t.turn === 1 && t.ctxStart > 0).map(t => t.ctxStart).sort((a, b) => a - b);
