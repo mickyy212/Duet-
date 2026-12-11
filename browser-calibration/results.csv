@@ -20,7 +20,7 @@ DRV,2026-12-11,driver,0,54.6,,54.9,,,,,,0,,0.3,n,,precise 5h reading; Medium eff
 P02,2026-12-11,chat,1,54.9,,55.0,,,,,,0,,0.1,n,opus-5.5,precise 5h reading; Medium effort; unit 2 of 5 (same chat); one-sentence question
 P02,2026-12-11,chat,1,55.0,,55.1,,,,,,0,,0.1,n,opus-5.5,precise 5h reading; Medium effort; unit 3 of 5 (same chat); one-sentence question
 DRV,2026-12-11,driver,0,55.1,,55.3,,,,,,0,,0.2,n,,precise 5h reading; Medium effort; 1 driver step; session ~55k
-P02,2026-12-11,chat,1,55.3,,55.5,,,,,,0,,0.2,n,opus-5.5,precise 5h reading; Medium effort; unit 4 of 5 (same chat); reply also made a ready-made animation artifact (2 tools)
+A01,2026-12-11,animation,1,55.3,,55.5,,,,,,0,,0.2,n,opus-5.5,precise 5h reading; Medium effort; moved from P02 unit 4 (same chat, 4th turn); reply made a ready-made animation artifact (2 tools)
 P02x,2026-12-11,control,0,55.5,,55.5,,,,,,0,,0.0,n,opus-5.5,precise 5h reading; Medium effort; unit 5 not sent (artifact pane moved reply box); no-send control inside a batch
 DRV,2026-12-11,driver,0,55.5,,55.7,,,,,,0,,0.2,n,,precise 5h reading; Medium effort; 1 driver step; session ~65k
 DRV,2026-12-11,driver,0,55.7,,55.9,,,,,,0,,0.2,n,,precise 5h reading; Medium effort; 1 driver step; session ~70k

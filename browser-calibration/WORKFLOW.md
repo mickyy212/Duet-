@@ -73,10 +73,11 @@ Found 2026-12-11: claude.ai's usage data has a **precise 5h figure to 0.1%** (`f
 - For units in the same chat (not `claude.ai/new`), the reply box sits at the bottom: take a `find` "Reply box" in a separate step first, or click near the bottom-centre of the chat.
 - Results go to results.csv with `cc_own_pct` = 0, `before_5h`/`after_5h` = precise readings, `actual_pct` = after − before. Units 1 per row is fine.
 
-**Results so far:** P01 (fresh chat, one-sentence question, Opus 5.5 Medium): 0.4, 0.4, 0.5 (mean 0.43%). Driver step in a long (~150k) session: 0.3%. P02 (5 questions in one chat): 0.5, 0.1, 0.1, 0.2 (reply made an animation), 0.1 — follow-ups ≈0.1%. Driver steps at ~45–70k: ~0.2% each. P03 (P01 repeat): 0.5, 0.5, 0.5 → fresh first turn mean 0.47% over 6.
+**Results so far:** P01 (fresh chat, one-sentence question, Opus 5.5 Medium): 0.4, 0.4, 0.5 (mean 0.43%). Driver step in a long (~150k) session: 0.3%. P02 (5 questions in one chat): 0.5, 0.1, 0.1, 0.1 (4th unit made an animation, 0.2, moved to A01) — follow-ups ≈0.1%. Driver steps at ~45–70k: ~0.2% each. P03 (P01 repeat): 0.5, 0.5, 0.5 → fresh first turn mean 0.47% over 6.
 - If a reply opens an artifact pane, the reply box moves left (≈(500,677) at 1536 wide): screenshot or `find` before clicking.
 
 **Next pieces (suggested):**
+- A01 (animation test, own piece): 3 fresh chats with a how/why question likely to make a ready-made animation (seasons, tides, rainbows); confirm by screenshot. Any P/S unit whose reply makes an animation is logged as A01, not under its own piece.
 - P02: 5 one-sentence questions in ONE chat, reading after each, to compare with P01's fresh-chat 0.43% and see the per-turn growth.
 - P03: P01 again ×3 for repeatability.
 - Then the S-piece unit types (long answer, code, web, file read, artifact) at 3 units each, reading per unit.
