@@ -1,56 +1,352 @@
 {
-  "_note": "Source of truth for browser calibration pieces. run.js turns the next piece into NEXT.md. 'browser': false = Claude Code-only control. 'repeat' = clean runs needed. 'pred' = predicted total % of 5h for the units [lo, hi]. 'mid' = ask for a mid reading after that unit.",
-  "pieces": [
-    { "id": "B00", "name": "Overhead control (no browser work)", "cat": "control", "browser": false, "repeat": 3, "pred": [0, 0], "units": [] },
-    { "id": "B01", "name": "Short answers", "cat": "chat", "pred": [2.5, 5], "units": [
-      "Answer in exactly one sentence, no tools: Why is the sky blue?",
-      "Answer in exactly one sentence, no tools: What does a CPU cache do?",
-      "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
-      "Answer in exactly one sentence, no tools: Why does ice float on water?",
-      "Answer in exactly one sentence, no tools: What is compound interest?" ] },
-    { "id": "B02", "name": "Long output (~600 words)", "cat": "chat", "pred": [2.5, 5], "units": [
-      "Write ~600 words of plain text, no tools, on: the history of the printing press.",
-      "Write ~600 words of plain text, no tools, on: how vaccines train the immune system.",
-      "Write ~600 words of plain text, no tools, on: how a bill becomes law in the United States.",
-      "Write ~600 words of plain text, no tools, on: the water cycle and why it matters for farming.",
-      "Write ~600 words of plain text, no tools, on: how public-key cryptography works, for a beginner." ] },
-    { "id": "B03", "name": "Code generation (~120 lines JS)", "cat": "edit", "pred": [2.5, 5], "units": [
-      "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a command-line to-do manager (add, list, done, delete; saves to a JSON file).",
-      "In one code block (no artifact, no tools), write ~120 lines of JavaScript: terminal tic-tac-toe against a simple computer player.",
-      "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a CSV parser that handles quoted fields, plus a function that prints column stats.",
-      "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a tiny text-adventure engine with 4 rooms and an inventory.",
-      "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a unit converter (length, weight, temperature) with input validation." ] },
-    { "id": "B04", "name": "Web search (3 searches each)", "cat": "web", "pred": [2, 4], "units": [
-      "Run exactly 3 web searches, then summarize in at most 100 words: current Mars missions and their status.",
-      "Run exactly 3 web searches, then summarize in at most 100 words: latest stable versions of Node.js, Python and Rust.",
-      "Run exactly 3 web searches, then summarize in at most 100 words: heat pumps vs gas furnaces on running cost.",
-      "Run exactly 3 web searches, then summarize in at most 100 words: the tallest buildings currently under construction." ] },
-    { "id": "B05", "name": "Repo file read", "cat": "look", "pred": [2.5, 5], "units": [
-      "Open README.md in this repo and summarize it in at most 50 words.",
-      "Open prediction-method.md in this repo and summarize it in at most 50 words.",
-      "Open task-catalog.md in this repo and summarize it in at most 50 words.",
-      "Open meter/README.md in this repo and summarize it in at most 50 words.",
-      "Open handoff.md in this repo and summarize it in at most 50 words." ] },
-    { "id": "B06", "name": "Repeat of B01 (repeatability)", "cat": "chat", "pred": [2.5, 5], "units": [
-      "Answer in exactly one sentence, no tools: Why is the sky blue?",
-      "Answer in exactly one sentence, no tools: What does a CPU cache do?",
-      "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
-      "Answer in exactly one sentence, no tools: Why does ice float on water?",
-      "Answer in exactly one sentence, no tools: What is compound interest?" ] },
-    { "id": "B07", "name": "Chat length (10 short answers, mid reading)", "cat": "chat", "pred": [5, 10], "mid": 5, "warn": true, "units": [
-      "Answer in exactly one sentence, no tools: Why is the sky blue?",
-      "Answer in exactly one sentence, no tools: What does a CPU cache do?",
-      "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
-      "Answer in exactly one sentence, no tools: Why does ice float on water?",
-      "Answer in exactly one sentence, no tools: What is compound interest?",
-      "Answer in exactly one sentence, no tools: Why is the sky blue?",
-      "Answer in exactly one sentence, no tools: What does a CPU cache do?",
-      "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
-      "Answer in exactly one sentence, no tools: Why does ice float on water?",
-      "Answer in exactly one sentence, no tools: What is compound interest?" ] },
-    { "id": "B08", "name": "Small HTML artifact", "cat": "edit", "pred": [1.5, 3], "units": [
-      "Build an artifact: a tip calculator page (bill, tip %, split between people).",
-      "Build an artifact: a countdown timer page with start/pause/reset.",
-      "Build an artifact: a color-palette generator page (5 random colors, click to copy hex)." ] }
-  ]
+ "_note": "Source of truth for browser calibration pieces. run.js turns the next piece into NEXT.md. 'browser': false = Claude Code-only control. 'repeat' = clean runs needed. 'pred' = predicted total % of 5h for the units [lo, hi]. 'mid' = ask for a mid reading after that unit. Round 1 = B pieces (1 meter step each, too coarse). Round 2 = S pieces, scaled to ~3 meter steps, 2 clean runs each; B pieces are frozen.",
+ "pieces": [
+  {
+   "id": "B00",
+   "name": "Overhead control (no browser work)",
+   "cat": "control",
+   "browser": false,
+   "repeat": 3,
+   "pred": [
+    0,
+    0
+   ],
+   "units": []
+  },
+  {
+   "id": "B01",
+   "name": "Short answers",
+   "cat": "chat",
+   "pred": [
+    2.5,
+    5
+   ],
+   "units": [
+    "Answer in exactly one sentence, no tools: Why is the sky blue?",
+    "Answer in exactly one sentence, no tools: What does a CPU cache do?",
+    "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
+    "Answer in exactly one sentence, no tools: Why does ice float on water?",
+    "Answer in exactly one sentence, no tools: What is compound interest?"
+   ]
+  },
+  {
+   "id": "B02",
+   "name": "Long output (~600 words)",
+   "cat": "chat",
+   "pred": [
+    2.5,
+    5
+   ],
+   "units": [
+    "Write ~600 words of plain text, no tools, on: the history of the printing press.",
+    "Write ~600 words of plain text, no tools, on: how vaccines train the immune system.",
+    "Write ~600 words of plain text, no tools, on: how a bill becomes law in the United States.",
+    "Write ~600 words of plain text, no tools, on: the water cycle and why it matters for farming.",
+    "Write ~600 words of plain text, no tools, on: how public-key cryptography works, for a beginner."
+   ]
+  },
+  {
+   "id": "B03",
+   "name": "Code generation (~120 lines JS)",
+   "cat": "edit",
+   "pred": [
+    2.5,
+    5
+   ],
+   "units": [
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a command-line to-do manager (add, list, done, delete; saves to a JSON file).",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: terminal tic-tac-toe against a simple computer player.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a CSV parser that handles quoted fields, plus a function that prints column stats.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a tiny text-adventure engine with 4 rooms and an inventory.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a unit converter (length, weight, temperature) with input validation."
+   ]
+  },
+  {
+   "id": "B04",
+   "name": "Web search (3 searches each)",
+   "cat": "web",
+   "pred": [
+    2,
+    4
+   ],
+   "units": [
+    "Run exactly 3 web searches, then summarize in at most 100 words: current Mars missions and their status.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: latest stable versions of Node.js, Python and Rust.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: heat pumps vs gas furnaces on running cost.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: the tallest buildings currently under construction."
+   ]
+  },
+  {
+   "id": "B05",
+   "name": "Repo file read",
+   "cat": "look",
+   "pred": [
+    2.5,
+    5
+   ],
+   "units": [
+    "Open README.md in this repo and summarize it in at most 50 words.",
+    "Open prediction-method.md in this repo and summarize it in at most 50 words.",
+    "Open task-catalog.md in this repo and summarize it in at most 50 words.",
+    "Open meter/README.md in this repo and summarize it in at most 50 words.",
+    "Open handoff.md in this repo and summarize it in at most 50 words."
+   ]
+  },
+  {
+   "id": "B06",
+   "name": "Repeat of B01 (repeatability)",
+   "cat": "chat",
+   "pred": [
+    2.5,
+    5
+   ],
+   "units": [
+    "Answer in exactly one sentence, no tools: Why is the sky blue?",
+    "Answer in exactly one sentence, no tools: What does a CPU cache do?",
+    "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
+    "Answer in exactly one sentence, no tools: Why does ice float on water?",
+    "Answer in exactly one sentence, no tools: What is compound interest?"
+   ]
+  },
+  {
+   "id": "B07",
+   "name": "Chat length (10 short answers, mid reading)",
+   "cat": "chat",
+   "pred": [
+    5,
+    10
+   ],
+   "mid": 5,
+   "warn": true,
+   "units": [
+    "Answer in exactly one sentence, no tools: Why is the sky blue?",
+    "Answer in exactly one sentence, no tools: What does a CPU cache do?",
+    "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
+    "Answer in exactly one sentence, no tools: Why does ice float on water?",
+    "Answer in exactly one sentence, no tools: What is compound interest?",
+    "Answer in exactly one sentence, no tools: Why is the sky blue?",
+    "Answer in exactly one sentence, no tools: What does a CPU cache do?",
+    "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
+    "Answer in exactly one sentence, no tools: Why does ice float on water?",
+    "Answer in exactly one sentence, no tools: What is compound interest?"
+   ]
+  },
+  {
+   "id": "B08",
+   "name": "Small HTML artifact",
+   "cat": "edit",
+   "pred": [
+    1.5,
+    3
+   ],
+   "units": [
+    "Build an artifact: a tip calculator page (bill, tip %, split between people).",
+    "Build an artifact: a countdown timer page with start/pause/reset.",
+    "Build an artifact: a color-palette generator page (5 random colors, click to copy hex)."
+   ]
+  },
+  {
+   "id": "S01",
+   "name": "Short answers x20",
+   "cat": "chat",
+   "pred": [
+    2.5,
+    4.5
+   ],
+   "units": [
+    "Answer in exactly one sentence, no tools: Why is the sky blue?",
+    "Answer in exactly one sentence, no tools: What does a CPU cache do?",
+    "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
+    "Answer in exactly one sentence, no tools: Why does ice float on water?",
+    "Answer in exactly one sentence, no tools: What is compound interest?",
+    "Answer in exactly one sentence, no tools: Why do we have seasons?",
+    "Answer in exactly one sentence, no tools: What does DNS do?",
+    "Answer in exactly one sentence, no tools: Why do onions make people cry?",
+    "Answer in exactly one sentence, no tools: What is inflation?",
+    "Answer in exactly one sentence, no tools: How does a refrigerator keep food cold?",
+    "Answer in exactly one sentence, no tools: Why is the ocean salty?",
+    "Answer in exactly one sentence, no tools: What is a black hole?",
+    "Answer in exactly one sentence, no tools: What does RAM do?",
+    "Answer in exactly one sentence, no tools: Why do cats purr?",
+    "Answer in exactly one sentence, no tools: What causes tides?",
+    "Answer in exactly one sentence, no tools: What is a recession?",
+    "Answer in exactly one sentence, no tools: How do noise-cancelling headphones work?",
+    "Answer in exactly one sentence, no tools: Why do leaves change color in autumn?",
+    "Answer in exactly one sentence, no tools: What is photosynthesis?",
+    "Answer in exactly one sentence, no tools: What does a router do?"
+   ],
+   "repeat": 2
+  },
+  {
+   "id": "S02",
+   "name": "Long output x15 (~600 words)",
+   "cat": "chat",
+   "pred": [
+    2,
+    5
+   ],
+   "units": [
+    "Write ~600 words of plain text, no tools, on: the history of the printing press.",
+    "Write ~600 words of plain text, no tools, on: how vaccines train the immune system.",
+    "Write ~600 words of plain text, no tools, on: how a bill becomes law in the United States.",
+    "Write ~600 words of plain text, no tools, on: the water cycle and why it matters for farming.",
+    "Write ~600 words of plain text, no tools, on: how public-key cryptography works, for a beginner.",
+    "Write ~600 words of plain text, no tools, on: how the stock market works.",
+    "Write ~600 words of plain text, no tools, on: the life cycle of a star.",
+    "Write ~600 words of plain text, no tools, on: how airplanes stay in the air.",
+    "Write ~600 words of plain text, no tools, on: the causes of the French Revolution.",
+    "Write ~600 words of plain text, no tools, on: how the internet routes a packet.",
+    "Write ~600 words of plain text, no tools, on: how coffee is grown and processed.",
+    "Write ~600 words of plain text, no tools, on: the basics of plate tectonics.",
+    "Write ~600 words of plain text, no tools, on: how batteries store energy.",
+    "Write ~600 words of plain text, no tools, on: the history of the bicycle.",
+    "Write ~600 words of plain text, no tools, on: how GPS finds your position."
+   ],
+   "repeat": 2
+  },
+  {
+   "id": "S03",
+   "name": "Code generation x15 (~120 lines JS)",
+   "cat": "edit",
+   "pred": [
+    2,
+    4
+   ],
+   "units": [
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a command-line to-do manager (add, list, done, delete; saves to a JSON file).",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: terminal tic-tac-toe against a simple computer player.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a CSV parser that handles quoted fields, plus a function that prints column stats.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a tiny text-adventure engine with 4 rooms and an inventory.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a unit converter (length, weight, temperature) with input validation.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a markdown-to-HTML converter for headings, bold, italics and lists.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a simple bank-account class with deposits, withdrawals and a statement printer.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a maze generator that prints the maze as ASCII.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: an event emitter with on, off and once.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a priority queue with a binary heap and tests.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a URL shortener in memory with collision handling.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a simple LRU cache with get and set and a demo.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a Roman numeral converter both ways with tests.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a word-frequency counter that reads a text file.",
+    "In one code block (no artifact, no tools), write ~120 lines of JavaScript: a basic stopwatch CLI with laps."
+   ],
+   "repeat": 2
+  },
+  {
+   "id": "S04",
+   "name": "Web search x12 (3 searches each)",
+   "cat": "web",
+   "pred": [
+    2,
+    4
+   ],
+   "units": [
+    "Run exactly 3 web searches, then summarize in at most 100 words: current Mars missions and their status.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: latest stable versions of Node.js, Python and Rust.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: heat pumps vs gas furnaces on running cost.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: the tallest buildings currently under construction.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: the newest exoplanet discoveries.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: current electric-car range leaders.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: this year's largest tech acquisitions.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: current world record for the marathon.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: recent breakthroughs in battery chemistry.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: the most visited national parks in the US.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: current interest-rate decisions by major central banks.",
+    "Run exactly 3 web searches, then summarize in at most 100 words: the latest Mars rover findings."
+   ],
+   "repeat": 2
+  },
+  {
+   "id": "S05",
+   "name": "Repo file read x15",
+   "cat": "look",
+   "pred": [
+    2,
+    4
+   ],
+   "units": [
+    "Open README.md in this repo and summarize it in at most 50 words.",
+    "Open prediction-method.md in this repo and summarize it in at most 50 words.",
+    "Open task-catalog.md in this repo and summarize it in at most 50 words.",
+    "Open meter/README.md in this repo and summarize it in at most 50 words.",
+    "Open handoff.md in this repo and summarize it in at most 50 words.",
+    "Open browser-calibration/WORKFLOW.md in this repo and summarize it in at most 50 words.",
+    "Open CLAUDE.md in this repo and summarize it in at most 50 words.",
+    "Open usage-log.csv in this repo and summarize it in at most 50 words.",
+    "Open test-runs.csv in this repo and summarize it in at most 50 words.",
+    "Open browser-calibration/results.csv in this repo and summarize it in at most 50 words.",
+    "Open browser-calibration/pieces.json in this repo and summarize it in at most 50 words.",
+    "Open meter/predict.js in this repo and summarize it in at most 50 words.",
+    "Open meter/server.js in this repo and summarize it in at most 50 words.",
+    "Open browser-calibration/run.js in this repo and summarize it in at most 50 words.",
+    "Open test-outputs/codegen-test.js in this repo and summarize it in at most 50 words."
+   ],
+   "repeat": 2
+  },
+  {
+   "id": "S07",
+   "name": "Chat length x30 short answers, mid reading",
+   "cat": "chat",
+   "pred": [
+    3,
+    6
+   ],
+   "mid": 15,
+   "warn": true,
+   "units": [
+    "Answer in exactly one sentence, no tools: Why is the sky blue?",
+    "Answer in exactly one sentence, no tools: What does a CPU cache do?",
+    "Answer in exactly one sentence, no tools: What is the difference between weather and climate?",
+    "Answer in exactly one sentence, no tools: Why does ice float on water?",
+    "Answer in exactly one sentence, no tools: What is compound interest?",
+    "Answer in exactly one sentence, no tools: Why do we have seasons?",
+    "Answer in exactly one sentence, no tools: What does DNS do?",
+    "Answer in exactly one sentence, no tools: Why do onions make people cry?",
+    "Answer in exactly one sentence, no tools: What is inflation?",
+    "Answer in exactly one sentence, no tools: How does a refrigerator keep food cold?",
+    "Answer in exactly one sentence, no tools: Why is the ocean salty?",
+    "Answer in exactly one sentence, no tools: What is a black hole?",
+    "Answer in exactly one sentence, no tools: What does RAM do?",
+    "Answer in exactly one sentence, no tools: Why do cats purr?",
+    "Answer in exactly one sentence, no tools: What causes tides?",
+    "Answer in exactly one sentence, no tools: What is a recession?",
+    "Answer in exactly one sentence, no tools: How do noise-cancelling headphones work?",
+    "Answer in exactly one sentence, no tools: Why do leaves change color in autumn?",
+    "Answer in exactly one sentence, no tools: What is photosynthesis?",
+    "Answer in exactly one sentence, no tools: What does a router do?",
+    "Answer in exactly one sentence, no tools: Why is glass transparent?",
+    "Answer in exactly one sentence, no tools: What is an index fund?",
+    "Answer in exactly one sentence, no tools: Why do we dream?",
+    "Answer in exactly one sentence, no tools: What is latency?",
+    "Answer in exactly one sentence, no tools: How does a compass work?",
+    "Answer in exactly one sentence, no tools: What is a carbon footprint?",
+    "Answer in exactly one sentence, no tools: Why does bread rise?",
+    "Answer in exactly one sentence, no tools: What is machine learning?",
+    "Answer in exactly one sentence, no tools: Why do stars twinkle?",
+    "Answer in exactly one sentence, no tools: What is a vaccine?"
+   ],
+   "repeat": 2
+  },
+  {
+   "id": "S08",
+   "name": "Small HTML artifact x10",
+   "cat": "edit",
+   "pred": [
+    2,
+    4
+   ],
+   "units": [
+    "Build an artifact: a tip calculator page (bill, tip %, split between people).",
+    "Build an artifact: a countdown timer page with start/pause/reset.",
+    "Build an artifact: a color-palette generator page (5 random colors, click to copy hex).",
+    "Build an artifact: a BMI calculator page.",
+    "Build an artifact: a simple to-do list page with local add/remove.",
+    "Build an artifact: a dice-roller page (1-6 dice, shows total).",
+    "Build an artifact: a word-counter page for pasted text.",
+    "Build an artifact: a unit-converter page for temperature.",
+    "Build an artifact: a random-quote page with a next button.",
+    "Build an artifact: a stopwatch page with laps."
+   ],
+   "repeat": 2
+  }
+ ]
 }
