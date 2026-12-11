@@ -88,6 +88,17 @@ Found 2026-12-11: claude.ai's usage data has a **precise 5h figure to 0.1%** (`f
 - P03: P01 again ×3 for repeatability.
 - Then the S-piece unit types (long answer, code, web, file read, artifact) at 3 units each, reading per unit.
 
+## TRACKER MODE (2026-12-11): log every prompt of a real chat
+Joey says **"Tracker On"** in a Claude session that has Claude in Chrome; "Tracker Off" ends it. Read-only: nothing is sent to other chats, the chat just measures its own turns.
+- **Each turn, first action:** one Chrome batch = `navigate` to the usage page + `find` "five_hour utilization_precise". Nothing else goes in that batch. The gap since the last reading = the previous turn's whole cost (its steps + this one reading step; the reading's own step lands in the next gap, so each gap carries about one reading step).
+- **Predict:** `tracker.js turn <pct> --prompt "<Joey's message>"` closes the previous turn and logs browserFromPrompt's guess for the new one (as a follow-up in a long chat). The prompt text is only used for the guess, never stored.
+- **Describe the closed turn** with `--prev "tools=N;secs=S;ctx=K;note=..."` (ctx = rough chat context in k tokens, the main thing being measured).
+- **Keep the overhead down:** the log call is a step too, so fold it into a Bash call the turn makes anyway, or keep the readings in mind and log up to 5 turns at once with `tracker.js batch '[{"pct":..,"prompt":"..","prev":".."}, ...]'`. Push at least every ~10 turns, at a switch and at Tracker Off.
+- **Start:** `tracker.js on <session id, e.g. T01> <pct>`. **End:** `tracker.js off <pct> --prev "..."`.
+- **Switch rule:** a short/follow-up turn ≥1%, or a reading step ≥0.3% (measure one now and then: two readings with one no-op step between, then `tracker.js step <d>`) → save handoff (say TRACKER ON in RESUME HERE), push, tell Joey to start a new chat.
+- **Flags:** a negative gap (5h reset) or a gap > 3× the predicted top and > 1.5% (other usage at the same time) is flagged and left out of `stats`. Best when nothing else uses Claude meanwhile.
+- **Use:** `tracker.js stats` gives counts, in-range rate, MAE, means by predicted type and by context band; fit cost vs ctx_k from tracker.csv after a few sessions.
+
 ## Worker notes
 (One line each: anything that would improve the measurement.)
 - 2026-12-11: the precise figure has 0.1% resolution, so each unit reading is ±0.05%. Repeat a unit 3+ times and average.
