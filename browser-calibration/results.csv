@@ -29,3 +29,8 @@ DRV,2026-12-11,driver,0,56.0,,57.0,,,,,,0,,1.0,n,,precise 5h reading; Medium eff
 P03,2026-12-11,chat,1,57.0,,57.5,,,,,,0,,0.5,n,opus-5.5,precise 5h reading; Medium effort; repeat of P01 unit 1 of 3; fresh chat; one-sentence question; reply used a tool; all 3 in one batch
 P03,2026-12-11,chat,1,57.5,,58.0,,,,,,0,,0.5,n,opus-5.5,precise 5h reading; Medium effort; repeat of P01 unit 2 of 3; fresh chat; one-sentence question; reply used a tool; all 3 in one batch
 P03,2026-12-11,chat,1,58.0,,58.5,,,,,,0,,0.5,n,opus-5.5,precise 5h reading; Medium effort; repeat of P01 unit 3 of 3; fresh chat; one-sentence question; reply used a tool; all 3 in one batch
+DRV,2026-12-11,driver,0,58.5,,61.1,,,,,,0,,2.6,n,,precise 5h reading; Medium effort; NOT clean: spans the previous session's wrap-up (handoff edit + push) and this new session's startup (~10 steps: clone, reads, org uuid); session ~40-60k
+A01,2026-12-11,animation,1,61.1,,61.7,,,,,,0,,0.6,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; "Why do we have seasons on Earth?"; reply made a ready-made animation (Used 2 tools; artifact pane opened); 3 units in one batch
+P01,2026-12-11,chat,1,61.7,,62.3,,,,,,0,,0.6,n,opus-5.5,precise 5h reading; Medium effort; A01 attempt with no animation (logged as P01-type); fresh chat; "How do ocean tides work?"; multi-paragraph answer; used a tool
+P01,2026-12-11,chat,1,62.3,,62.8,,,,,,0,,0.5,n,opus-5.5,precise 5h reading; Medium effort; A01 attempt with no animation (logged as P01-type); fresh chat; "How does a rainbow form?"; multi-paragraph answer; used a tool
+DRV,2026-12-11,driver,0,62.8,,63.2,,,,,,0,,0.4,n,,precise 5h reading; Medium effort; 2 driver steps (CSV append + reading batch) ≈0.2%/step; session ~60k
