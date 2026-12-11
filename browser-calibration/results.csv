@@ -60,3 +60,8 @@ S05,2026-12-11,look,1,84.8,,85.4,,,,,,0,,0.6,n,opus-5.5,precise 5h reading; Medi
 S05,2026-12-11,look,1,85.4,,85.9,,,,,,0,,0.5,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; prediction-method.md 50-word summary; prompt names the repo (mickyy212/Duet-); reply used add_repo + read file + commands (seen on unit 3)
 DRV,2026-12-11,driver,0,85.9,,86.1,,,,,,0,,0.2,n,,precise 5h reading; Medium effort; 1 driver step; session ~65k
 S05,2026-12-11,look,1,86.1,,86.8,,,,,,0,,0.7,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; task-catalog.md 50-word summary; prompt names the repo (mickyy212/Duet-); reply used add_repo + read file + commands (seen on unit 3)
+DRV,2026-12-11,driver,0,86.8,,87.5,,,,,,0,,0.7,n,,precise 5h reading; Medium effort; ~4 driver steps over 2 turns (commit+push, tab close, reply, startup) ≈0.18/step; session ~70k
+S04,2026-12-11,web,1,87.5,,88.4,,,,,,0,,0.9,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; 3 web searches; tallest buildings under construction; round 2
+S04,2026-12-11,web,1,88.4,,89.1,,,,,,0,,0.7,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; 3 web searches; newest exoplanets; round 2
+DRV,2026-12-11,driver,0,89.1,,89.4,,,,,,0,,0.3,n,,precise 5h reading; Medium effort; 1 driver step; session ~75k; hit the 0.3 chat-switch line
+S08,2026-12-11,edit,1,89.4,,90.9,,,,,,0,,1.5,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact BMI calculator; round 2; done-check passed
