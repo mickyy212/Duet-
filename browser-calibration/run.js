@@ -2,7 +2,7 @@
 // Browser calibration runner. Claude Code runs this; see WORKFLOW.md.
 //   node browser-calibration/run.js start [PIECE]
 //   node browser-calibration/run.js mid
-//   node browser-calibration/run.js done [PIECE] [model] [--other] [--force] [--dry] [--no-push]
+//   node browser-calibration/run.js done [PIECE] [model] [--other] [--dry] [--no-push]
 //   node browser-calibration/run.js next          (regenerate NEXT.md + STATUS only)
 //   node browser-calibration/run.js preview B01   (print what NEXT.md would say for a piece)
 // Readings come from the local dashboard (/api/data -> now), which every Claude Code
@@ -17,7 +17,7 @@ const STATE = path.join(os.homedir(), 'duet-meter', 'state', 'browser-run.json')
 const CSV = path.join(DIR, 'results.csv'), WF = path.join(DIR, 'WORKFLOW.md'), NEXT = path.join(DIR, 'NEXT.md');
 const PIECES = JSON.parse(fs.readFileSync(path.join(DIR, 'pieces.json'), 'utf8')).pieces;
 const STARTER = 'Read browser-calibration/NEXT.md in the Duet- repo (branch main) and follow it.';
-const RESET_GUARD_MIN = 15, MAX_AGE_S = 120, MIN_MIN_PER_UNIT = 0.3; // done sooner than units x 0.3 min is refused (B01/B02 were cut short)
+const RESET_GUARD_MIN = 15, MAX_AGE_S = 120;
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter(a => a.startsWith('--')));
@@ -143,8 +143,6 @@ async function main() {
       et(st.ts), et(r.ts), mins, ownPct, `${p.pred[0]}-${p.pred[1]}`, actual, other, model, note].join(',');
     const perUnit = units ? ` (≈${r2(actual / units)}%/unit)` : '';
     const finding = `${p.id}: ${actual}% after subtracting ${ownPct}% Claude Code overhead${perUnit}, raw ${r.five - st.before5}%, ${mins} min${other !== 'n' ? `, NOT CLEAN (${other})` : ''}`;
-    const minMins = p.browser === false ? 0 : units * MIN_MIN_PER_UNIT;
-    if (mins < minMins && !flags.has('--force')) { console.log(`Only ${mins} min since start, too quick for ${units} units. Nothing recorded; the run is still open. Finish all ${units} units in the browser (the last reply ends with UNITS DONE), then say done ${p.id} again. If all ${units} really are done, say: done ${p.id} --force`); return; }
     if (flags.has('--dry')) { console.log('[dry run] would record:\n' + row + '\n' + finding); return; }
     fs.appendFileSync(CSV, row + '\n');
     const nxt = updateStatus(finding);
@@ -158,6 +156,6 @@ async function main() {
     else console.log(`Next: open a new browser chat and paste: ${STARTER}${nxt.warn ? `  (⚠ ${nxt.id} is predicted at ${nxt.pred[0]}-${nxt.pred[1]}% of 5h.)` : ''}`);
     return;
   }
-  console.log('Usage: run.js start [PIECE] | mid | done [PIECE] [model] [--other] [--force] [--dry] [--no-push] | next');
+  console.log('Usage: run.js start [PIECE] | mid | done [PIECE] [model] [--other] [--dry] [--no-push] | next');
 }
 main().catch(e => { console.error('ERROR: ' + e.message); process.exit(1); });

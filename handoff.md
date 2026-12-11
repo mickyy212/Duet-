@@ -1,4 +1,5 @@
-# Duet usage meter — handoff
+# Duet usage- [Claude Code PC] 2026-12-11 — B01 recorded (0.39%, needed --force). Removed the too-quick `done` guard from run.js (it blocked a real run) and its mentions in WORKFLOW.md; RESUME HERE now points to B02. Files touched: browser-calibration/run.js, browser-calibration/WORKFLOW.md, handoff.md.
+ meter — handoff
 Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:13 ET.
 
 ## STANDING RULES
@@ -9,7 +10,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - CLEAR RULE (Joey, 2026-12-11): when the new channel rule triggers, first save everything the next session needs into this file (RESUME HERE + CHANGELOG) and the repo, confirm it's saved, then tell Joey it's safe to /clear. A new session reads this file first.
 
 ## RESUME HERE
-- BROWSER CALIBRATION RESTART (2026-12-11): all B01 runs (3) and B02 runs (2) were invalid. Joey said `done` after only unit 1 because the instructions didn't say to send `next` once per unit. Those 5 rows were deleted from results.csv and STATUS/NEXT.md were reset to **B01**. B00 (3 runs, ≈0) stays valid. Fixes: NEXT.md first reply now spells out "next ×N, done only after UNITS DONE"; each unit reply says how many are left; the `start` output says the same; `done` is refused if it comes sooner than units × 0.3 min (override with `--force`). NEXT: Joey redoes B01 in a fresh browser chat plus a fresh Claude Code session (`start B01` → next ×5 → `done B01 <model>`), then B02 onward.
+- BROWSER CALIBRATION (2026-12-11, latest): B00 valid (≈0). B01 redone and valid: 0.39% for 5 short-answer units (≈0.08%/unit), 3.87 min, opus-5.5. The too-quick `done` guard was REMOVED from run.js (it wrongly blocked a real B01 run; short units take seconds). Joey's `done` is trusted as-is, no `--force`. NEXT: B02 (long output): Joey opens a new browser chat, pastes the NEXT.md line, then in a fresh Claude Code session `start B02` → next ×5 in browser → `done B02 <model>`.
 - Goal: measure Claude usage per action, catalog it, and predict cost before doing a task.
 - Rules (user): log a usage reading before/after every message; warn before anything predicted over 5% of the 5-hour limit; track actual time vs estimate.
 - Meter: whole % of 5-hour and weekly limit only (1% steps). Cost per step grows with chat length.

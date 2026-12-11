@@ -19,7 +19,7 @@ Open a **new** browser chat and paste:
 Then, for every piece:
 1. Wait for the browser chat's setup reply, then say `start <piece>` in Claude Code.
 2. In the browser, reply `next` **once per unit** (5 times for most pieces). Each reply does ONE unit and says how many are left.
-3. **Only when a browser reply ends with `UNITS DONE`**, say `done <piece> <model>` in Claude Code. Saying `done` after unit 1 records a wrong result (this is what happened to the first B01 and B02 runs, which were deleted). `run.js` now refuses a `done` that comes too soon for the unit count.
+3. **Only when a browser reply ends with `UNITS DONE`**, say `done <piece> <model>` in Claude Code. Saying `done` after unit 1 records a wrong result (this is what happened to the first B01 and B02 runs, which were deleted).
 - **First, B00 (no browser needed):** in a fresh Claude Code session in the Duet- repo, say `start B00`, then `done B00`, three times. This checks that the measuring overhead is subtracted correctly.
 - Keep other Claude use off during a piece, apart from the one measuring Claude Code session.
 - Use a **fresh Claude Code session** for measuring, and start a new one after ~30 messages. Small context keeps each `start`/`done` turn cheap and steady.
@@ -37,7 +37,7 @@ Then, for every piece:
 Map Joey's words to one command, run it, and reply with its output only (one or two lines). No prediction call, no extra reads.
 - `start <id>` → `node browser-calibration/run.js start <id>`
 - `mid` → `node browser-calibration/run.js mid`
-- `done <id> [model]` → `node browser-calibration/run.js done <id> [model]` (add `--other` if Joey says something else was used; add `--force` only if Joey confirms all units really are done after a too-quick refusal)
+- `done <id> [model]` → `node browser-calibration/run.js done <id> [model]` (add `--other` if Joey says something else was used)
 
 The script reads the meter from `/api/data`, refuses a start within 15 min of a 5h reset, subtracts Claude Code's own usage, appends `results.csv`, rewrites the STATUS block and `NEXT.md`, and pushes `WORKFLOW.md`, `NEXT.md` and `results.csv` to main and claude/project-thread-w7kn1k (Joey pre-approved these). The run state is kept in `%USERPROFILE%\duet-meter\state\browser-run.json`. `--dry` shows the row without writing anything.
 
