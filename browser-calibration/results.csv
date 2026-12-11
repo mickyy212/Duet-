@@ -55,3 +55,8 @@ S08,2026-12-11,edit,1,79.3,,80.9,,,,,,0,,1.6,n,opus-5.5,precise 5h reading; Medi
 S08,2026-12-11,edit,1,80.9,,82.2,,,,,,0,,1.3,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact countdown timer; done-check passed (~70 s)
 DRV,2026-12-11,driver,0,82.2,,82.4,,,,,,0,,0.2,n,,precise 5h reading; Medium effort; 1 driver step (clean, fresh usage-page load); session ~55k
 S08,2026-12-11,edit,1,82.4,,83.7,,,,,,0,,1.3,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact color palette; done-check passed
+DRV,2026-12-11,driver,0,83.7,,84.8,,,,,,0,,1.1,n,,precise 5h reading; Medium effort; ~6 driver steps over 2 turns (commit+push, tab close, reply, new-turn startup) ≈0.18/step; session ~60k
+S05,2026-12-11,look,1,84.8,,85.4,,,,,,0,,0.6,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; README.md 50-word summary; prompt names the repo (mickyy212/Duet-); reply used add_repo + read file + commands (seen on unit 3)
+S05,2026-12-11,look,1,85.4,,85.9,,,,,,0,,0.5,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; prediction-method.md 50-word summary; prompt names the repo (mickyy212/Duet-); reply used add_repo + read file + commands (seen on unit 3)
+DRV,2026-12-11,driver,0,85.9,,86.1,,,,,,0,,0.2,n,,precise 5h reading; Medium effort; 1 driver step; session ~65k
+S05,2026-12-11,look,1,86.1,,86.8,,,,,,0,,0.7,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; task-catalog.md 50-word summary; prompt names the repo (mickyy212/Duet-); reply used add_repo + read file + commands (seen on unit 3)
