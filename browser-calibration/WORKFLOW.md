@@ -13,8 +13,7 @@ unit several times so the total beats the meter's whole-% steps.
 ---
 
 ## FOR JOEY — the only thing to remember
-Open a **new** browser chat and paste:
-> Read browser-calibration/NEXT.md in the Duet- repo (branch main) and follow it.
+Open a **new** browser chat and give it the next piece's file from your Downloads folder, named `<piece> <name>.md` (e.g. `B03 Code generation (~120 lines JS).md`). After `done`, Claude Code names just that file.
 
 Then, for every piece:
 1. Wait for the browser chat's setup reply, then say `start <piece>` in Claude Code.

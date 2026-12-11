@@ -153,7 +153,7 @@ async function main() {
     console.log(`Recorded ${finding}. ${pushed}.`);
     if (!nxt) console.log('All pieces done.');
     else if (nxt.browser === false) console.log(`Next: in Claude Code say: start ${nxt.id}`);
-    else console.log(`Next: open a new browser chat and paste: ${STARTER}${nxt.warn ? `  (⚠ ${nxt.id} is predicted at ${nxt.pred[0]}-${nxt.pred[1]}% of 5h.)` : ''}`);
+    else console.log(`Next: ${nxt.id}, file "${nxt.id} ${nxt.name}.md" in Downloads${nxt.warn ? `  (⚠ ${nxt.id} is predicted at ${nxt.pred[0]}-${nxt.pred[1]}% of 5h.)` : ''}`);
     return;
   }
   console.log('Usage: run.js start [PIECE] | mid | done [PIECE] [model] [--other] [--dry] [--no-push] | next');
