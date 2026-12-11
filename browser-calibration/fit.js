@@ -7,11 +7,11 @@ const rows = fs.readFileSync(path.join(__dirname, 'results.csv'), 'utf8').trim()
   .filter(r => /precise/.test(r.notes));
 
 // piece -> reply type (fresh chat, Opus 5.5 Medium unless noted)
-const TYPE = { P01: 'short', P03: 'short', A01: 'animation', S02: 'long', S03: 'code', S04: 'web', S05: 'read', S08: 'artifact' };
+const TYPE = { M01: 'motion', P01: 'short', P03: 'short', A01: 'animation', S02: 'long', S03: 'code', S04: 'web', S05: 'read', S08: 'artifact' };
 const LABEL = {
   short: 'Short answer (1-3 sentences)', followup: 'Short follow-up in the same short chat', animation: 'How/why answer with a ready-made animation',
   long: '~600-word answer', code: '~120-line code reply', web: 'Answer with 3 web searches', read: 'Read 1 repo file + summary',
-  artifact: 'Small HTML artifact', driver: 'One step of a driver session (~45-75k context)',
+  artifact: 'Small HTML artifact', motion: '15-s animation (Motion type) incl. repo lookup', driver: 'One step of a driver session (~45-75k context)',
 };
 const groups = {};
 for (const r of rows) {

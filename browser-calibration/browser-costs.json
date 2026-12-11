@@ -17,8 +17,8 @@
   },
   "driver": {
     "label": "One step of a driver session (~45-75k context)",
-    "n": 10,
-    "pct": 0.21,
+    "n": 11,
+    "pct": 0.2,
     "lo": 0.05,
     "hi": 0.35,
     "sd": 0.06
@@ -69,6 +69,14 @@
     "pct": 0.6,
     "lo": 0.45,
     "hi": 0.75,
+    "sd": 0.1
+  },
+  "motion": {
+    "label": "15-s animation (Motion type) incl. repo lookup",
+    "n": 1,
+    "pct": 6.1,
+    "lo": 6.05,
+    "hi": 6.15,
     "sd": 0.1
   }
 }
