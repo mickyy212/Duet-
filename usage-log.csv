@@ -25,3 +25,4 @@ time_et,five_hour_pct,week_pct,action_since_last_reading,notes
 2026-12-10 13:11,63→63,60→60,"TEST 15: read 750-line (~55 KB) file into context",+0%. Predicted 1%; actual <1% / 4 s
 2026-12-10 13:12,63→63,60→60,"TEST 16: meter lag check, re-read after 60 s",no change; no sign of delayed meter updates
 2026-12-10 13:12,63,60,"Channel 1: push tests 13-16 to repo",est <1% and ~1 min
+2026-12-11 14:27,,,"ETA ESTIMATE LOG (Claude: Goofy chat, 12-11) — wall-clock estimate vs actual, no usage meter read; logged once at chat close per the user's 12-11 14:23 rule",one silent push; see eta-estimates.csv
