@@ -11,7 +11,7 @@ const TYPE = { M01: 'motion', P01: 'short', P03: 'short', A01: 'animation', S02:
 const LABEL = {
   short: 'Short answer (1-3 sentences)', followup: 'Short follow-up in the same short chat', animation: 'How/why answer with a ready-made animation',
   long: '~600-word answer', code: '~120-line code reply', web: 'Answer with 3 web searches', read: 'Read 1 repo file + summary',
-  artifact: 'Small HTML artifact', motion: '15-s animation (Motion type) incl. repo lookup', driver: 'One step of a driver session (~45-75k context)', recall: 'Show/recall an existing item of yours (found via past chats, no build)',
+  artifact: 'Small HTML artifact', motion: '15-s animation (Motion type) incl. repo lookup', driver: 'One step of a driver session (~45-75k context)', recall: 'Show my existing X, memory + past-chat search off (asks or reuses, no build)',
 };
 const groups = {};
 for (const r of rows) {
@@ -20,7 +20,8 @@ for (const r of rows) {
   if (r.piece === 'P02') type = /new chat/.test(r.notes) ? 'short' : 'followup';
   if (r.piece === 'A01' && /same chat/.test(r.notes)) type = 'followup';
   if (r.piece === 'F01') type = 'followup';                          // 1st follow-up after a longer reply (web etc.)
-  if (r.piece === 'R01' && /no (build|film)/.test(r.notes)) type = 'recall';   // real prompt that found an existing item
+  if (r.piece === 'R02') type = 'recall';                           // "show my X" real prompts, memory + past-chat search OFF (R01 had them on: left out)
+  if (r.piece === 'M02') type = /Motion film built/.test(r.notes) ? 'motion' : 'artifact';   // a film ask that became an explainer page = artifact
   if (r.piece === 'DRV') { if (!/1 driver step/.test(r.notes) || /NOT clean/.test(r.notes)) continue; type = 'driver'; }
   if (!type) continue;
   const fix = r.notes.match(/unit ≈\s*([\d.]+)/);                   // corrected value when a driver step leaked in
