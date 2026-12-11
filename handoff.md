@@ -6,8 +6,10 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Take a usage reading before and after every message and log it.
 - Warn Joey before anything predicted to cost over 5% of the 5-hour limit.
 - Log actual time vs the estimate for each action.
+- CLEAR RULE (Joey, 2026-12-11): when the new channel rule triggers, first save everything the next session needs into this file (RESUME HERE + CHANGELOG) and the repo, confirm it's saved, then tell Joey it's safe to /clear. A new session reads this file first.
 
 ## RESUME HERE
+- BROWSER CALIBRATION RESTART (2026-12-11): all B01 runs (3) and B02 runs (2) were invalid. Joey said `done` after only unit 1 because the instructions didn't say to send `next` once per unit. Those 5 rows were deleted from results.csv and STATUS/NEXT.md were reset to **B01**. B00 (3 runs, ≈0) stays valid. Fixes: NEXT.md first reply now spells out "next ×N, done only after UNITS DONE"; each unit reply says how many are left; the `start` output says the same; `done` is refused if it comes sooner than units × 0.3 min (override with `--force`). NEXT: Joey redoes B01 in a fresh browser chat plus a fresh Claude Code session (`start B01` → next ×5 → `done B01 <model>`), then B02 onward.
 - Goal: measure Claude usage per action, catalog it, and predict cost before doing a task.
 - Rules (user): log a usage reading before/after every message; warn before anything predicted over 5% of the 5-hour limit; track actual time vs estimate.
 - Meter: whole % of 5-hour and weekly limit only (1% steps). Cost per step grows with chat length.
@@ -22,6 +24,8 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude Code PC] 2026-12-11 — browser calibration: deleted the invalid B01/B02 rows (done after unit 1), reset to B01, made the per-unit `next` loop explicit in NEXT.md, WORKFLOW.md and the start output, and added a too-quick `done` guard (`--force` override) to run.js. Files touched: browser-calibration/run.js, browser-calibration/WORKFLOW.md, browser-calibration/NEXT.md, browser-calibration/results.csv, handoff.md.
+- [Claude Code PC] 2026-12-11 — added CLEAR RULE to STANDING RULES (save state here before /clear). Files touched: handoff.md.
 - [Claude Code PC] 2026-12-10 16:27 — browser workflow v3, which keeps measuring overhead out of the results. Browser chats read only NEXT.md (a small file). Added run.js (start/mid/done: meter reading, Claude Code's own-cost subtraction, detection of other sessions and 5h resets, auto-push), pieces.json (unit text) and B00, an overhead control. Changelog times for v1/v2 corrected (they were estimates). Files touched: browser-calibration/*, CLAUDE.md, handoff.md.
 - [Claude Code PC] 2026-12-10 16:20 — browser workflow v2: Claude Code now reads the meter and records and pushes the results, and the browser chat only does the work. Both sides tell Joey the next step. Files touched: browser-calibration/WORKFLOW.md, browser-calibration/results.csv, handoff.md.
 - [Claude Code PC] 2026-12-10 16:13 — added the browser calibration workflow: one piece per new chat (B01–B08: short and long chat, code, web, repo read, repeat, chat length, artifact). Joey gives the meter readings, and the chat records them, updates STATUS and pushes. Files touched: browser-calibration/WORKFLOW.md, browser-calibration/results.csv, handoff.md.
