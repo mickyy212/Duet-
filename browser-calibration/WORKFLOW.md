@@ -19,6 +19,7 @@ Then, for every piece:
 1. Wait for the browser chat's setup reply, then say `start <piece>` in Claude Code.
 2. In the browser, reply `next` **once per unit** (5 times for most pieces). Each reply does ONE unit and says how many are left.
 3. **Only when a browser reply ends with `UNITS DONE`**, say `done <piece> <model>` in Claude Code. Saying `done` after unit 1 records a wrong result (this is what happened to the first B01 and B02 runs, which were deleted).
+- **Repeats:** run each piece **2–3 times** (each run in a new browser chat, `start`/`done` again). The meter moves in 1% steps, so one run is mostly rounding. Stop at 2 if both runs agree (B03: 0.89% twice); do a 3rd if they differ. The model name is written `opus-5.5`.
 - **First, B00 (no browser needed):** in a fresh Claude Code session in the Duet- repo, say `start B00`, then `done B00`, three times. This checks that the measuring overhead is subtracted correctly.
 - Keep other Claude use off during a piece, apart from the one measuring Claude Code session.
 - Use a **fresh Claude Code session** for measuring, and start a new one after ~30 messages. Small context keeps each `start`/`done` turn cheap and steady.
