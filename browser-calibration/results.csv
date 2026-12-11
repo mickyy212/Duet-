@@ -65,3 +65,4 @@ S04,2026-12-11,web,1,87.5,,88.4,,,,,,0,,0.9,n,opus-5.5,precise 5h reading; Mediu
 S04,2026-12-11,web,1,88.4,,89.1,,,,,,0,,0.7,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; 3 web searches; newest exoplanets; round 2
 DRV,2026-12-11,driver,0,89.1,,89.4,,,,,,0,,0.3,n,,precise 5h reading; Medium effort; 1 driver step; session ~75k; hit the 0.3 chat-switch line
 S08,2026-12-11,edit,1,89.4,,90.9,,,,,,0,,1.5,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact BMI calculator; round 2; done-check passed
+DRV,2026-12-11,driver,0,90.9,,92.9,,,,,,0,,2.0,n,,precise 5h reading; NOT clean: spans the old session end + new chat startup (clone, reads, tool loads ~12 steps); new session ~40k; 5h over 80% so no units run
