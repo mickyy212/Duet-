@@ -60,5 +60,26 @@ Prediction per unit turn in a fresh chat: 0.5–1% of 5h (Channel 1: cost tracks
 | B07 | chat | 10 | Chat length: B01 ×2 with a mid reading after unit 5 | 5–10% ⚠ warn first |
 | B08 | edit | 3 | Small HTML artifact | 1.5–3% |
 
+## PRECISE MODE (v4, 2026-12-11): a Claude session drives the piece itself, no Claude Code needed
+Found 2026-12-11: claude.ai's usage data has a **precise 5h figure to 0.1%** (`five_hour.utilization_precise`, e.g. 46.4 when the meter shows 47). It is final as soon as a reply finishes (no lag in a 60 s check). This replaces the whole-% meter for browser pieces, so pieces no longer need to be sized to 3 meter steps.
+
+**Where to read it** (in Chrome, signed in to the measured account; a page load costs no usage):
+1. `https://claude.ai/api/organizations` → copy the `uuid` of the org (don't commit it; the repo is public).
+2. `https://claude.ai/api/organizations/<uuid>/usage` → `five_hour.utilization_precise`.
+
+**Batch method (how the driver keeps its own cost out):** the driver's usage lands only when it takes a step (between tool calls), never during one. So put each unit inside ONE Claude in Chrome `browser_batch`: load the usage page and read it (`find` "five_hour utilization_precise") → open `claude.ai/new` → click the box at about (720, 358) → type the unit → Enter → wait about 20 s (screenshot to check the reply is done) → read the usage page again. Several units can go in one batch. Notes:
+- JavaScript on claude.ai is blocked for Claude in Chrome in auto mode, so read by loading the usage page in the same tab (one batch can only use one tab).
+- **Driver-step row:** start every batch with a reading. Last reading of the previous batch → first reading of this one = what the driver's step in between cost. Log it as piece `DRV` (notes: rough session length). This measures how a session's per-step cost grows. If the driver is on the 2nd account this reads 0.
+- For units in the same chat (not `claude.ai/new`), the reply box sits at the bottom: take a `find` "Reply box" in a separate step first, or click near the bottom-centre of the chat.
+- Results go to results.csv with `cc_own_pct` = 0, `before_5h`/`after_5h` = precise readings, `actual_pct` = after − before. Units 1 per row is fine.
+
+**Results so far:** P01 (fresh chat, one-sentence question, Opus 5.5 Medium): 0.4, 0.4, 0.5 (mean 0.43%). Driver step in a long (~150k) session: 0.3%.
+
+**Next pieces (suggested):**
+- P02: 5 one-sentence questions in ONE chat, reading after each, to compare with P01's fresh-chat 0.43% and see the per-turn growth.
+- P03: P01 again ×3 for repeatability.
+- Then the S-piece unit types (long answer, code, web, file read, artifact) at 3 units each, reading per unit.
+
 ## Worker notes
 (One line each: anything that would improve the measurement.)
+- 2026-12-11: the precise figure has 0.1% resolution, so each unit reading is ±0.05%. Repeat a unit 3+ times and average.

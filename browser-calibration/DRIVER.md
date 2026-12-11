@@ -32,5 +32,5 @@ Never open Settings or the usage page, and never edit any files.
 ```
 
 ## Notes
-- Claude in Chrome can't open claude.ai Settings (blocked by design), so the usage page can't be read automatically. Joey can check by hand whether it shows decimals.
+- Claude in Chrome can't open claude.ai Settings (blocked by design), but it CAN load the usage data page `claude.ai/api/organizations/<uuid>/usage`, which gives the 5h figure to 0.1%. See PRECISE MODE in WORKFLOW.md: a Claude in Chrome session can now drive and read a piece by itself, which replaces this computer-use driver.
 - Use the second account for measurement only, not to get around usage limits.

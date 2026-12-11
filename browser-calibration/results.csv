@@ -15,3 +15,6 @@ B05,2026-12-11,look,5,29,,30,48,48,11:44,11:44,0.56,0.14,2.5-5,0.86,n,opus-5.5,
 B06,2026-12-11,chat,5,31,,31,48,48,11:45,11:46,0.72,0.14,2.5-5,-0.14,n,opus-5.5,
 B07,2026-12-11,chat,10,33,,34,49,49,11:49,11:50,0.84,0.14,5-10,0.86,n,opus-5.5,
 B08,2026-12-11,edit,3,34,,35,49,49,11:51,11:52,1.85,0.14,1.5-3,0.86,n,opus-5.5,
+P01,2026-12-11,chat,1,48.9,,49.3,,,,,,0,,0.4,n,opus-5.5,precise 5h reading; fresh chat; one-sentence question; Medium effort; Claude in Chrome batch driver
+P01,2026-12-11,chat,1,49.6,,50.0,,,,,,0,,0.4,n,opus-5.5,precise 5h reading; fresh chat; one-sentence question; Medium effort; Claude in Chrome batch driver
+P01,2026-12-11,chat,1,50.0,,50.5,,,,,,0,,0.5,n,opus-5.5,precise 5h reading; fresh chat; one-sentence question; Medium effort; Claude in Chrome batch driver
