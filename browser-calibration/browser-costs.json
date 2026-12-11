@@ -17,7 +17,7 @@
   },
   "driver": {
     "label": "One step of a driver session (~45-75k context)",
-    "n": 21,
+    "n": 22,
     "pct": 0.21,
     "lo": 0.05,
     "hi": 0.35,
@@ -73,11 +73,11 @@
   },
   "motion": {
     "label": "15-s animation (Motion type) incl. repo lookup",
-    "n": 2,
-    "pct": 4.8,
-    "lo": 3.45,
+    "n": 3,
+    "pct": 4.27,
+    "lo": 3.15,
     "hi": 6.15,
-    "sd": 1.84
+    "sd": 1.59
   },
   "recall": {
     "label": "Show my existing X, memory + past-chat search off (asks or reuses, no build)",

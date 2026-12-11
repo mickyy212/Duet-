@@ -224,8 +224,8 @@ function keywordCat(prompt) {
 // ---------- browser mode: claude.ai replies (precise-mode calibration, Opus 5.5 Medium) ----------
 // % of 5h per reply, fitted by browser-calibration/fit.js from results.csv. Refit and paste after new runs.
 // lo/hi = observed range ±0.05 (the 0.1% reading resolution). secs = rough reply time seen while measuring.
-const BROWSER_COSTS = {"short":{"label":"Short answer (1-3 sentences)","n":11,"pct":0.5,"lo":0.35,"hi":0.65,"sd":0.06},"followup":{"label":"Short follow-up in the same short chat","n":5,"pct":0.12,"lo":0.05,"hi":0.25,"sd":0.04},"driver":{"label":"One step of a driver session (~45-75k context)","n":21,"pct":0.21,"lo":0.05,"hi":0.35,"sd":0.05},"animation":{"label":"How/why answer with a ready-made animation","n":3,"pct":0.6,"lo":0.55,"hi":0.65,"sd":0},"code":{"label":"~120-line code reply","n":5,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.07},"long":{"label":"~600-word answer","n":3,"pct":0.57,"lo":0.45,"hi":0.75,"sd":0.12},"web":{"label":"Answer with 3 web searches","n":12,"pct":0.89,"lo":0.65,"hi":1.15,"sd":0.12},"artifact":{"label":"Small HTML artifact","n":8,"pct":1.37,"lo":1.05,"hi":1.95,"sd":0.25},"read":{"label":"Read 1 repo file + summary","n":3,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.1},"motion":{"label":"15-s animation (Motion type) incl. repo lookup","n":2,"pct":4.8,"lo":3.45,"hi":6.15,"sd":1.84},"recall":{"label":"Show my existing X, memory + past-chat search off (asks or reuses, no build)","n":3,"pct":0.87,"lo":0.65,"hi":1.25,"sd":0.29}};
-const BROWSER_SECS = { recall: 70, short: 15, followup: 10, animation: 25, long: 40, code: 40, web: 45, read: 40, artifact: 70, motion: 540, driver: 10 };
+const BROWSER_COSTS = {"short":{"label":"Short answer (1-3 sentences)","n":11,"pct":0.5,"lo":0.35,"hi":0.65,"sd":0.06},"followup":{"label":"Short follow-up in the same short chat","n":5,"pct":0.12,"lo":0.05,"hi":0.25,"sd":0.04},"driver":{"label":"One step of a driver session (~45-75k context)","n":22,"pct":0.21,"lo":0.05,"hi":0.35,"sd":0.05},"animation":{"label":"How/why answer with a ready-made animation","n":3,"pct":0.6,"lo":0.55,"hi":0.65,"sd":0},"code":{"label":"~120-line code reply","n":5,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.07},"long":{"label":"~600-word answer","n":3,"pct":0.57,"lo":0.45,"hi":0.75,"sd":0.12},"web":{"label":"Answer with 3 web searches","n":12,"pct":0.89,"lo":0.65,"hi":1.15,"sd":0.12},"artifact":{"label":"Small HTML artifact","n":8,"pct":1.37,"lo":1.05,"hi":1.95,"sd":0.25},"read":{"label":"Read 1 repo file + summary","n":3,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.1},"motion":{"label":"15-s animation (Motion type) incl. repo lookup","n":3,"pct":4.27,"lo":3.15,"hi":6.15,"sd":1.59},"recall":{"label":"Show my existing X, memory + past-chat search off (asks or reuses, no build)","n":3,"pct":0.87,"lo":0.65,"hi":1.25,"sd":0.29}};
+const BROWSER_SECS = { recall: 70, short: 15, followup: 10, animation: 25, long: 40, code: 40, web: 45, read: 40, artifact: 70, motion: 475, driver: 10, resume: 115, repoedit: 190, openbuild: 1515 };
 // browserEstimate({ type: 'web', units: 2, followups: 1, driverSteps: 3 })
 // units = fresh-chat replies of that type; followups = short follow-ups in the same chat;
 // driverSteps = steps of a Claude session driving the browser (0 if a person types).
@@ -244,7 +244,10 @@ const BROWSER_TIME = { a: 0.302, b: 0.01105, mae: 0.142, n: 50 };   // refit: br
 const TRIGGERS = [
   // [name, regex, seconds added, reply type it implies]
   ['recall',   /^(show( me)?|pull up|recall)\b(?!\s+(me\s+)?(how|why|what)\b)(?!.{0,40}\b(new|make|build|create|draw)\b).{0,60}\b(artifact|animation|ver|version|page|mockup|gif|art|my)\b/i, 55, 'recall'],   // show MY existing thing: found via past chats, not built (n=3, real prompts)
-  ['motion',   /\b(animat\w*|video|film|movie|motion|cartoon)\b/i, 480, 'motion'],
+  ['resume',   /\b(resume|resuming|pick up where|where (did )?we (leave|left) off|carry on from|continue from)\b|\b(read|from|per|check)\b.{0,15}\bhandoff/i, 100, 'resume'],   // read the repo handoff, then summarise or continue (not measured yet)
+  ['openbuild',/\b(expand|extend|build out|flesh out|add (more )?(features|levels|content|systems))\b.{0,40}\b(my|the|our)\b.{0,30}\b(game|app|site|project|mod)\b/i, 1500, 'openbuild'],   // open-ended build on a whole project: likely 20%+ (R01)
+  ['repoedit', /\b(edit|update|fix|change|rename|refactor|add)\b.{0,50}\b(repo|repository|handoff|readme|\.md|\.js|branch|(my|the|our) (file|code))\b|\b(commit|push)\b(?!.{0,5}\bbutton)/i, 150, 'repoedit'],   // change files in a repo and push (not measured yet)
+  ['motion',   /\b(animat\w*|video|film|movie|motion|cartoon)\b/i, 460, 'motion'],   // 3 films: 540, 420, ~460 s
   ['artifact', /\b(artifact|page|calculator|widget|dashboard|app|tool|game|site|website)\b/i, 55, 'artifact'],
   ['code',     /\b(code block|lines of|write\b.{0,40}\b(javascript|python|code|script|function|class|program))/i, 25, 'code'],
   ['repo',     /\b(repo|repository|github|readme)\b|\.md\b/i, 25, 'read'],
@@ -252,7 +255,8 @@ const TRIGGERS = [
   ['howwhy',   /^(how|why)\b|\b(how does|how do|why do|why does|explain)\b/i, 10, 'animation'],
 ];
 const WEB = /\b(web search\w*|search\w*|latest|current\w*|this year|today|news|recent|price|newest|record)\b/i;
-const TYPE_ORDER = ['recall', 'motion', 'artifact', 'web', 'code', 'read', 'long', 'animation'];
+const ABOUT = /\b(where (did )?we (leave|left) off|left off|status of|progress on|how('s| is)\b.{0,30}\bgoing|what (did|have) (we|you) (do|done|make|made)|work on (the|my|our)|(talk|tell me|ask) about)\b/i;   // asking ABOUT a film, not asking for one
+const TYPE_ORDER = ['recall', 'openbuild', 'resume', 'motion', 'repoedit', 'artifact', 'web', 'code', 'read', 'long', 'animation'];
 function browserFromPrompt(prompt = '', { followup = false } = {}) {
   const hits = [];
   prompt = prompt.replace(/\bno (artifacts?|tools?|code|web|search\w*|files?)\b/gi, '');               // "no artifact, no tools" is not a trigger
@@ -260,9 +264,12 @@ function browserFromPrompt(prompt = '', { followup = false } = {}) {
   let secs = followup ? 10 : 15;
   for (const [name, re, add] of TRIGGERS) {
     if (brief && (name === 'howwhy' || name === 'long')) continue;                       // a one-sentence answer stays short
+    if (name === 'motion' && ABOUT.test(prompt) && !/\b(make|create|build|draw|render|animate)\b/i.test(prompt)) continue;
     if (re.test(prompt)) { hits.push(name); secs += add; }
   }
   if (hits.includes('recall')) { const keep = ['recall']; hits.forEach(h => h.startsWith('web') && keep.push(h)); hits.length = 0; hits.push(...keep); secs = 70; }  // no build
+  if (hits.includes('repoedit') && hits.includes('repo')) secs -= 25;                 // an edit already includes reading the repo
+  if (hits.includes('openbuild')) { secs = 15 + 1500; hits.splice(0, hits.length, 'openbuild'); }   // the build swamps everything else
   if (hits.includes('motion')) secs -= hits.includes('artifact') ? 55 : 0;            // a film already includes its page
   if (hits.includes('artifact') && hits.includes('code')) secs -= 25;                  // an artifact already includes its code
   if (WEB.test(prompt)) { const n = +(prompt.match(/(\d+)\s*(web )?searches/i) || [])[1] || 3; hits.push(`web×${n}`); secs += 10 * n; }
