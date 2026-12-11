@@ -66,3 +66,8 @@ S04,2026-12-11,web,1,88.4,,89.1,,,,,,0,,0.7,n,opus-5.5,precise 5h reading; Mediu
 DRV,2026-12-11,driver,0,89.1,,89.4,,,,,,0,,0.3,n,,precise 5h reading; Medium effort; 1 driver step; session ~75k; hit the 0.3 chat-switch line
 S08,2026-12-11,edit,1,89.4,,90.9,,,,,,0,,1.5,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact BMI calculator; round 2; done-check passed
 DRV,2026-12-11,driver,0,90.9,,92.9,,,,,,0,,2.0,n,,precise 5h reading; NOT clean: spans the old session end + new chat startup (clone, reads, tool loads ~12 steps); new session ~40k; 5h over 80% so no units run
+DRV,2026-12-11,driver,0,92.9,,93.7,,,,,,0,,0.8,n,,precise 5h reading; Medium effort; ~5 driver steps over 2 turns (commit+push, tab close, 2 replies, startup) ≈0.16/step; session ~45k
+S04,2026-12-11,web,1,93.7,,94.7,,,,,,0,,1.0,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; 3 web searches; electric-car range leaders; round 2; after-reading taken next batch so includes ~1 driver step (~0.2) → unit ≈0.8
+S08,2026-12-11,edit,1,94.7,,95.9,,,,,,0,,1.2,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact to-do list; round 2; done-check passed
+DRV,2026-12-11,driver,0,95.9,,96.1,,,,,,0,,0.2,n,,precise 5h reading; Medium effort; 1 driver step; session ~50k
+S08,2026-12-11,edit,1,96.1,,97.2,,,,,,0,,1.1,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact dice roller; round 2; done-check passed
