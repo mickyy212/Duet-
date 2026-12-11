@@ -73,7 +73,8 @@ Found 2026-12-11: claude.ai's usage data has a **precise 5h figure to 0.1%** (`f
 - For units in the same chat (not `claude.ai/new`), the reply box sits at the bottom: take a `find` "Reply box" in a separate step first, or click near the bottom-centre of the chat.
 - Results go to results.csv with `cc_own_pct` = 0, `before_5h`/`after_5h` = precise readings, `actual_pct` = after − before. Units 1 per row is fine.
 
-**Results so far:** P01 (fresh chat, one-sentence question, Opus 5.5 Medium): 0.4, 0.4, 0.5 (mean 0.43%). Driver step in a long (~150k) session: 0.3%.
+**Results so far:** P01 (fresh chat, one-sentence question, Opus 5.5 Medium): 0.4, 0.4, 0.5 (mean 0.43%). Driver step in a long (~150k) session: 0.3%. P02 (5 questions in one chat): 0.5, 0.1, 0.1, 0.2 (reply made an animation), 0.1 — follow-ups ≈0.1%. Driver steps at ~45–70k: ~0.2% each.
+- If a reply opens an artifact pane, the reply box moves left (≈(500,677) at 1536 wide): screenshot or `find` before clicking.
 
 **Next pieces (suggested):**
 - P02: 5 one-sentence questions in ONE chat, reading after each, to compare with P01's fresh-chat 0.43% and see the per-turn growth.
