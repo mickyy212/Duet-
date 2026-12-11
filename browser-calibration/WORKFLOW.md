@@ -7,7 +7,7 @@ unit several times so the total beats the meter's whole-% steps.
 <!-- STATUS -->
 - NEXT PIECE: **B02**
 - Pieces done: B00, B01
-- Latest finding: B01: 0.39% after subtracting 0.61% Claude Code overhead (≈0.08%/unit), raw 1%, 3.87 min
+- Latest finding: B01: 0.74% after subtracting 0.26% Claude Code overhead (≈0.15%/unit), raw 1%, 0.71 min
 <!-- /STATUS -->
 
 ---
