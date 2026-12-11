@@ -5,3 +5,4 @@ Usage measurements logged by Claude Duet (Goofy account) for Joey's Claude usage
 - task-catalog.md: recurring tasks and their measured cost, plus lessons for predicting
 - test-outputs/: experiment-only test pieces, not part of any game
 - meter/: automated meter for Claude Code (status-line readings, dashboard, predictor). meter/README.md has prediction method v3 and its measured accuracy
+- STAR-SOVEREIGN-REF.md: the only file a Star Sovereign worker chat reads — ETA mode and Tracker mode in brief. Those chats touch nothing else here unless asked.

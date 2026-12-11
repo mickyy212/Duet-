@@ -1,7 +1,10 @@
 # Wall-clock ETA estimates vs actuals, logged once per chat at close (user rule, 2026-12-11 14:23).
-# No per-action measuring during the chat; one minimal check-through, one silent push.
+# Per-action measuring and est-vs-actual reporting in chat are ON (Joey, 2026-12-11 16:26); one minimal check-through and one silent push at close.
 date,worker,task,opus_rating,est_min,actual_min,delta_min,note
 2026-12-11,Claude: Goofy,"Reconcile handoff with 3 unrecorded Alex commits",2,4,3,-1,repo reads only
 2026-12-11,Claude: Goofy,"Soundtrack audition artifact (7 tracks + per-track art)",2,6,5,-1,page gen + 4.5 MB publish
 2026-12-11,Claude: Goofy,"Soundtrack research + 9 new tracks + 5-stem adaptive bed",4,25,35,+10,"render was the overrun: 4 min of DSP alone, plus one failed render (clicking loop joins) that had to be redone"
 2026-12-11,Claude: Goofy,"Main game + recommended mix, standalone demo artifact",3,8,9,+1,incl. viewer check
+2026-12-11,Claude: Goofy,"Bouncing ball animation (10 s, inline widget)",1,1,1,0,"ETA mode on; squash/stretch + pause/replay"
+2026-12-11,Claude: Goofy,"One-page history essay (1918 influenza pandemic and public health)",2,3,2,-1,"doc, 4 sections, no web lookups needed"
+2026-12-11,Claude: Goofy,"STAR-SOVEREIGN-REF.md + close-of-chat push",2,4,5,+1,"clone + repo reads were the overrun"
