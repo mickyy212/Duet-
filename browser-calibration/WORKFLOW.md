@@ -5,9 +5,9 @@ Duet predictor can cover browser chats as well as Claude Code. Each piece repeat
 unit several times so the total beats the meter's whole-% steps.
 
 <!-- STATUS -->
-- NEXT PIECE: **B05**
-- Pieces done: B00, B01, B02, B03, B04
-- Latest finding: B04: 0.87% after subtracting 0.13% Claude Code overhead (≈0.22%/unit), raw 1%, 1.53 min
+- NEXT PIECE: **B06**
+- Pieces done: B00, B01, B02, B03, B04, B05
+- Latest finding: B05: 0.86% after subtracting 0.14% Claude Code overhead (≈0.17%/unit), raw 1%, 0.56 min
 <!-- /STATUS -->
 
 ---
