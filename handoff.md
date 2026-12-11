@@ -1,5 +1,4 @@
-# Duet usage- [Claude Code PC] 2026-12-11 — B01 recorded (0.39%, needed --force). Removed the too-quick `done` guard from run.js (it blocked a real run) and its mentions in WORKFLOW.md; RESUME HERE now points to B02. Files touched: browser-calibration/run.js, browser-calibration/WORKFLOW.md, handoff.md.
- meter — handoff
+# Duet usage meter — handoff
 Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12-10 13:13 ET.
 
 ## STANDING RULES
@@ -10,7 +9,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - CLEAR RULE (Joey, 2026-12-11): when the new channel rule triggers, first save everything the next session needs into this file (RESUME HERE + CHANGELOG) and the repo, confirm it's saved, then tell Joey it's safe to /clear. A new session reads this file first.
 
 ## RESUME HERE
-- BROWSER CALIBRATION (2026-12-11, latest): B00 valid (≈0). B01 redone and valid: 0.39% for 5 short-answer units (≈0.08%/unit), 3.87 min, opus-5.5. The too-quick `done` guard was REMOVED from run.js (it wrongly blocked a real B01 run; short units take seconds). Joey's `done` is trusted as-is, no `--force`. NEXT: B02 (long output): Joey opens a new browser chat, pastes the NEXT.md line, then in a fresh Claude Code session `start B02` → next ×5 in browser → `done B02 <model>`.
+- BROWSER CALIBRATION (2026-12-11, latest): B00 valid (≈0). B01 has 3 valid runs (opus-5.5): 0.39%, 0.74%, 0.86% for 5 short-answer units (≈0.08–0.17%/unit; 1% meter steps make single runs noisy). A 4th run (raw 0%, -0.09%) was deleted as invalid. The too-quick `done` guard was REMOVED from run.js (it wrongly blocked a real B01 run; short units take seconds). Joey's `done` is trusted as-is, no `--force`. NEXT: B02 (long output): Joey opens a new browser chat, pastes the NEXT.md line, then in a fresh Claude Code session `start B02` → next ×5 in browser → `done B02 <model>`.
 - Goal: measure Claude usage per action, catalog it, and predict cost before doing a task.
 - Rules (user): log a usage reading before/after every message; warn before anything predicted over 5% of the 5-hour limit; track actual time vs estimate.
 - Meter: whole % of 5-hour and weekly limit only (1% steps). Cost per step grows with chat length.
@@ -25,6 +24,8 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude Code PC] 2026-12-11 — B01 run 3 times more (0.74%, 0.86%, then raw 0% / -0.09%); deleted the invalid raw-0% row on Joey's request. Moved a changelog line that had landed in the title back here. NEXT is still B02. Files touched: browser-calibration/results.csv, handoff.md.
+- [Claude Code PC] 2026-12-11 — B01 recorded (0.39%, needed --force). Removed the too-quick `done` guard from run.js (it blocked a real run) and its mentions in WORKFLOW.md; RESUME HERE now points to B02. Files touched: browser-calibration/run.js, browser-calibration/WORKFLOW.md, handoff.md.
 - [Claude Code PC] 2026-12-11 — browser calibration: deleted the invalid B01/B02 rows (done after unit 1), reset to B01, made the per-unit `next` loop explicit in NEXT.md, WORKFLOW.md and the start output, and added a too-quick `done` guard (`--force` override) to run.js. Files touched: browser-calibration/run.js, browser-calibration/WORKFLOW.md, browser-calibration/NEXT.md, browser-calibration/results.csv, handoff.md.
 - [Claude Code PC] 2026-12-11 — added CLEAR RULE to STANDING RULES (save state here before /clear). Files touched: handoff.md.
 - [Claude Code PC] 2026-12-10 16:27 — browser workflow v3, which keeps measuring overhead out of the results. Browser chats read only NEXT.md (a small file). Added run.js (start/mid/done: meter reading, Claude Code's own-cost subtraction, detection of other sessions and 5h resets, auto-push), pieces.json (unit text) and B00, an overhead control. Changelog times for v1/v2 corrected (they were estimates). Files touched: browser-calibration/*, CLAUDE.md, handoff.md.
