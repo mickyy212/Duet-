@@ -224,8 +224,8 @@ function keywordCat(prompt) {
 // ---------- browser mode: claude.ai replies (precise-mode calibration, Opus 5.5 Medium) ----------
 // % of 5h per reply, fitted by browser-calibration/fit.js from results.csv. Refit and paste after new runs.
 // lo/hi = observed range ±0.05 (the 0.1% reading resolution). secs = rough reply time seen while measuring.
-const BROWSER_COSTS = {"short":{"label":"Short answer (1-3 sentences)","n":11,"pct":0.5,"lo":0.35,"hi":0.65,"sd":0.06},"followup":{"label":"Short follow-up in the same short chat","n":5,"pct":0.12,"lo":0.05,"hi":0.25,"sd":0.04},"driver":{"label":"One step of a driver session (~45-75k context)","n":11,"pct":0.2,"lo":0.05,"hi":0.35,"sd":0.06},"animation":{"label":"How/why answer with a ready-made animation","n":3,"pct":0.6,"lo":0.55,"hi":0.65,"sd":0},"code":{"label":"~120-line code reply","n":5,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.07},"long":{"label":"~600-word answer","n":3,"pct":0.57,"lo":0.45,"hi":0.75,"sd":0.12},"web":{"label":"Answer with 3 web searches","n":7,"pct":0.91,"lo":0.65,"hi":1.15,"sd":0.16},"artifact":{"label":"Small HTML artifact","n":7,"pct":1.29,"lo":1.05,"hi":1.55,"sd":0.13},"read":{"label":"Read 1 repo file + summary","n":3,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.1},"motion":{"label":"15-s animation (Motion type) incl. repo lookup","n":1,"pct":6.1,"lo":6.05,"hi":6.15,"sd":0.1}};
-const BROWSER_SECS = { short: 15, followup: 10, animation: 25, long: 40, code: 40, web: 45, read: 40, artifact: 70, motion: 540, driver: 10 };
+const BROWSER_COSTS = {"short":{"label":"Short answer (1-3 sentences)","n":11,"pct":0.5,"lo":0.35,"hi":0.65,"sd":0.06},"followup":{"label":"Short follow-up in the same short chat","n":5,"pct":0.12,"lo":0.05,"hi":0.25,"sd":0.04},"driver":{"label":"One step of a driver session (~45-75k context)","n":15,"pct":0.2,"lo":0.05,"hi":0.35,"sd":0.05},"animation":{"label":"How/why answer with a ready-made animation","n":3,"pct":0.6,"lo":0.55,"hi":0.65,"sd":0},"code":{"label":"~120-line code reply","n":5,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.07},"long":{"label":"~600-word answer","n":3,"pct":0.57,"lo":0.45,"hi":0.75,"sd":0.12},"web":{"label":"Answer with 3 web searches","n":7,"pct":0.91,"lo":0.65,"hi":1.15,"sd":0.16},"artifact":{"label":"Small HTML artifact","n":7,"pct":1.29,"lo":1.05,"hi":1.55,"sd":0.13},"read":{"label":"Read 1 repo file + summary","n":3,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.1},"motion":{"label":"15-s animation (Motion type) incl. repo lookup","n":1,"pct":6.1,"lo":6.05,"hi":6.15,"sd":0.1},"recall":{"label":"Show/recall an existing item of yours (found via past chats, no build)","n":3,"pct":1.07,"lo":0.85,"hi":1.25,"sd":0.15}};
+const BROWSER_SECS = { recall: 70, short: 15, followup: 10, animation: 25, long: 40, code: 40, web: 45, read: 40, artifact: 70, motion: 540, driver: 10 };
 // browserEstimate({ type: 'web', units: 2, followups: 1, driverSteps: 3 })
 // units = fresh-chat replies of that type; followups = short follow-ups in the same chat;
 // driverSteps = steps of a Claude session driving the browser (0 if a person types).
@@ -243,6 +243,7 @@ function browserEstimate({ type = 'short', units = 1, followups = 0, driverSteps
 const BROWSER_TIME = { a: 0.289, b: 0.01106, mae: 0.147, n: 45 };   // refit: browser-costs.json time_model
 const TRIGGERS = [
   // [name, regex, seconds added, reply type it implies]
+  ['recall',   /^(show( me)?|pull up|recall)\b(?!\s+(me\s+)?(how|why|what)\b)(?!.{0,40}\b(new|make|build|create|draw)\b).{0,60}\b(artifact|animation|ver|version|page|mockup|gif|art|my)\b/i, 55, 'recall'],   // show MY existing thing: found via past chats, not built (n=3, real prompts)
   ['motion',   /\b(animat\w*|video|film|movie|motion|cartoon)\b/i, 480, 'motion'],
   ['artifact', /\b(artifact|page|calculator|widget|dashboard|app|tool|game|site|website)\b/i, 55, 'artifact'],
   ['code',     /\b(code block|lines of|write\b.{0,40}\b(javascript|python|code|script|function|class|program))/i, 25, 'code'],
@@ -251,7 +252,7 @@ const TRIGGERS = [
   ['howwhy',   /^(how|why)\b|\b(how does|how do|why do|why does|explain)\b/i, 10, 'animation'],
 ];
 const WEB = /\b(web search\w*|search\w*|latest|current\w*|this year|today|news|recent|price|newest|record)\b/i;
-const TYPE_ORDER = ['motion', 'artifact', 'web', 'code', 'read', 'long', 'animation'];
+const TYPE_ORDER = ['recall', 'motion', 'artifact', 'web', 'code', 'read', 'long', 'animation'];
 function browserFromPrompt(prompt = '', { followup = false } = {}) {
   const hits = [];
   prompt = prompt.replace(/\bno (artifacts?|tools?|code|web|search\w*|files?)\b/gi, '');               // "no artifact, no tools" is not a trigger
@@ -261,6 +262,7 @@ function browserFromPrompt(prompt = '', { followup = false } = {}) {
     if (brief && (name === 'howwhy' || name === 'long')) continue;                       // a one-sentence answer stays short
     if (re.test(prompt)) { hits.push(name); secs += add; }
   }
+  if (hits.includes('recall')) { const keep = ['recall']; hits.forEach(h => h.startsWith('web') && keep.push(h)); hits.length = 0; hits.push(...keep); secs = 70; }  // no build
   if (hits.includes('motion')) secs -= hits.includes('artifact') ? 55 : 0;            // a film already includes its page
   if (hits.includes('artifact') && hits.includes('code')) secs -= 25;                  // an artifact already includes its code
   if (WEB.test(prompt)) { const n = +(prompt.match(/(\d+)\s*(web )?searches/i) || [])[1] || 3; hits.push(`web×${n}`); secs += 10 * n; }

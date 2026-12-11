@@ -17,11 +17,11 @@
   },
   "driver": {
     "label": "One step of a driver session (~45-75k context)",
-    "n": 11,
+    "n": 15,
     "pct": 0.2,
     "lo": 0.05,
     "hi": 0.35,
-    "sd": 0.06
+    "sd": 0.05
   },
   "animation": {
     "label": "How/why answer with a ready-made animation",
@@ -78,6 +78,14 @@
     "lo": 6.05,
     "hi": 6.15,
     "sd": 0.1
+  },
+  "recall": {
+    "label": "Show/recall an existing item of yours (found via past chats, no build)",
+    "n": 3,
+    "pct": 1.07,
+    "lo": 0.85,
+    "hi": 1.25,
+    "sd": 0.15
   },
   "time_model": {
     "label": "cost % ≈ a + b·secs",
