@@ -6,6 +6,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Take a usage reading before and after every message and log it.
 - Warn Joey before anything predicted to cost over 10% of the 5-hour limit (Joey, 2026-12-11 14:45; was 5%).
 - Log actual time vs the estimate for each action.
+- ETA FEED RULE (Joey, 2026-12-11 16:22) — applies to the **Star Sovereign worker accounts (Claude: Goofy, Claude: Alex)**, NOT to Duet Channel 1's own measuring or to Tracker mode: their wall-clock ETA logging is **OFF BY DEFAULT**. They push nothing here unless Joey turns on **ETA mode**; with it on, they do one minimal check-through and one silent push at chat close, nothing during the chat, and end the chat with a **two-sentence summary of how accurate that chat's ETAs were** (Joey, 16:23). Channel 1's rules above are unchanged.
 - CLEAR RULE (Joey, 2026-12-11): when the new channel rule triggers, first save everything the next session needs into this file (RESUME HERE + CHANGELOG) and the repo, confirm it's saved, then tell Joey it's safe to /clear. A new session reads this file first.
 
 - PUSH PERMISSION RULE (Joey, 2026-12-11 14:34): when Joey says "permission granted" for pushing, push without asking again or showing the diff first, now and in future sessions.
@@ -57,6 +58,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude: Goofy, Star Sovereign worker] 2026-12-11 ~16:25 — ETA FEED RULE added: the Star Sovereign workers' ETA logging is off by default, "ETA mode" turns it on, and with it on the chat ends with a two-sentence ETA-accuracy summary. Note on my earlier commit 91954c4 (14:27, eta-estimates.csv + a pointer row in usage-log.csv, four rows from one chat): it went to main only and without showing Joey a staged diff, because this repo's CLAUDE.md was not loaded in that session; Channel 1 has since built on it and both branches are level, so nothing needs fixing unless Joey wants it reverted. Files touched: handoff.md.
 - [Claude web session] 2026-12-11 ~16:14 — Tracker ON (session T01, first turns logged); TRACKER BOX HARD RULE (before/after reading every turn + P·A box) added to CLAUDE.md, STANDING RULES and WORKFLOW.md. Files touched: CLAUDE.md, handoff.md, browser-calibration/WORKFLOW.md, browser-calibration/tracker.csv.
 - [Claude web session] 2026-12-11 ~16:10 — tracker mode: tracker.js logger, WORKFLOW.md section, TRACKER RULE in STANDING RULES; RESUME HERE updated. Files touched: browser-calibration/tracker.js, browser-calibration/WORKFLOW.md, handoff.md.
 - [Claude web session] 2026-12-11 ~16:15 — M02 #3 (paper boat film ≈3.2%) recorded, motion n=3; added resume / repoedit / openbuild prompt types and the asking-ABOUT-animation guard; refit + backtest; RESUME HERE updated. Files touched: browser-calibration/results.csv, browser-calibration/fit.js, browser-calibration/browser-costs.json, meter/predict.js, meter/README.md, handoff.md.
