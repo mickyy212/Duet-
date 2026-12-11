@@ -6,7 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { buildModel, estimate, category, promptIndex, guessFromPrompt, keywordCat, browserEstimate } = require('./predict');
+const { buildModel, estimate, category, promptIndex, guessFromPrompt, keywordCat, browserEstimate, browserFromPrompt } = require('./predict');
 const PROMPT_TAG = '[prompt] '; // label prefix for predictions made by the prompt estimator
 
 const PORT = +process.argv[2] || +process.env.PORT || 3457;
@@ -296,7 +296,9 @@ const server = http.createServer((req, res) => {
     try {
       // browser mode: /api/predict?mode=browser&type=web&units=2&followups=0&driver=0 (claude.ai replies, no Claude Code turn)
       if (url.searchParams.get('mode') === 'browser') {
-        const b = url.searchParams, e = browserEstimate({ type: b.get('type') || 'short', units: +(b.get('units') || 1), followups: +b.get('followups') || 0, driverSteps: +b.get('driver') || 0 });
+        const b = url.searchParams;
+        // &prompt=... → estimate from the prompt's cost triggers (time model); else by type/units
+        const e = b.get('prompt') ? browserFromPrompt(b.get('prompt'), { followup: b.get('followup') === '1' }) : browserEstimate({ type: b.get('type') || 'short', units: +(b.get('units') || 1), followups: +b.get('followups') || 0, driverSteps: +b.get('driver') || 0 });
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         res.end(JSON.stringify(e));
         return;

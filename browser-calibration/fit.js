@@ -31,5 +31,22 @@ for (const [t, v] of Object.entries(groups)) {
   const sd = n > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0.1;
   out[t] = { label: LABEL[t], n, pct: +mean.toFixed(2), lo: +Math.max(0, Math.min(...v) - 0.05).toFixed(2), hi: +(Math.max(...v) + 0.05).toFixed(2), sd: +sd.toFixed(2) };
 }
+// Time model: cost ≈ a + b·secs over single-unit reply rows (secs from a `secs=` note tag, else the type's typical time).
+const SECS = { short: 15, followup: 10, animation: 25, long: 40, code: 40, web: 45, read: 40, artifact: 70, motion: 540 };
+const pts = [];
+for (const r of rows) {
+  if (r.units !== 1 || r.piece === 'DRV') continue;
+  let type = TYPE[r.piece];
+  if (r.piece === 'P02') type = /new chat/.test(r.notes) ? 'short' : 'followup';
+  if (r.piece === 'A01' && /same chat/.test(r.notes)) type = 'followup';
+  if (r.piece === 'F01') type = 'followup';
+  if (!type) continue;
+  const fix = r.notes.match(/unit ≈\s*([\d.]+)/), st = r.notes.match(/secs=(\d+)/);
+  pts.push({ x: st ? +st[1] : SECS[type], y: fix ? +fix[1] : r.pct });
+}
+const mx = pts.reduce((a, p) => a + p.x, 0) / pts.length, my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+const b = pts.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0) / pts.reduce((a, p) => a + (p.x - mx) ** 2, 0), a = my - b * mx;
+const res = pts.map(p => Math.abs(p.y - (a + b * p.x)));
+out.time_model = { label: 'cost % ≈ a + b·secs', a: +a.toFixed(3), b: +b.toFixed(5), n: pts.length, mae: +(res.reduce((s, v) => s + v, 0) / res.length).toFixed(3) };
 fs.writeFileSync(path.join(__dirname, 'browser-costs.json'), JSON.stringify(out, null, 2) + '\n');
 console.log('const BROWSER_COSTS = ' + JSON.stringify(out, null, 2) + ';');

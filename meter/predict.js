@@ -238,6 +238,42 @@ function browserEstimate({ type = 'short', units = 1, followups = 0, driverSteps
   return { mode: 'browser', type, label: c.label, units, followups, driverSteps, pct: sum('pct'), lo: sum('lo'), hi: sum('hi'), secs, n: c.n };
 }
 
-const api = { buildModel, estimate, category, CATS, FALLBACK_K, promptIndex, guessFromPrompt, keywordCat, browserEstimate, BROWSER_COSTS };
+// ---------- browser mode from a prompt: cost triggers → reply seconds → % via the time model ----------
+// Each trigger adds the seconds that kind of work took while measuring (fit.js time_model turns seconds into %).
+const BROWSER_TIME = { a: 0.289, b: 0.01106, mae: 0.147, n: 45 };   // refit: browser-costs.json time_model
+const TRIGGERS = [
+  // [name, regex, seconds added, reply type it implies]
+  ['motion',   /\b(animat\w*|video|film|movie|motion|cartoon)\b/i, 480, 'motion'],
+  ['artifact', /\b(artifact|page|calculator|widget|dashboard|app|tool|game|site|website)\b/i, 55, 'artifact'],
+  ['code',     /\b(code block|lines of|write\b.{0,40}\b(javascript|python|code|script|function|class|program))/i, 25, 'code'],
+  ['repo',     /\b(repo|repository|github|readme)\b|\.md\b/i, 25, 'read'],
+  ['long',     /\b(essay|in detail|report|article)\b|\b([3-9]\d{2}|\d{4,})\s*words/i, 25, 'long'],
+  ['howwhy',   /^(how|why)\b|\b(how does|how do|why do|why does|explain)\b/i, 10, 'animation'],
+];
+const WEB = /\b(web search\w*|search\w*|latest|current\w*|this year|today|news|recent|price|newest|record)\b/i;
+const TYPE_ORDER = ['motion', 'artifact', 'web', 'code', 'read', 'long', 'animation'];
+function browserFromPrompt(prompt = '', { followup = false } = {}) {
+  const hits = [];
+  prompt = prompt.replace(/\bno (artifacts?|tools?|code|web|search\w*|files?)\b/gi, '');               // "no artifact, no tools" is not a trigger
+  const brief = /\b(one|a single|1|exactly one)[ -]sentence|\bbriefly\b/i.test(prompt);
+  let secs = followup ? 10 : 15;
+  for (const [name, re, add] of TRIGGERS) {
+    if (brief && (name === 'howwhy' || name === 'long')) continue;                       // a one-sentence answer stays short
+    if (re.test(prompt)) { hits.push(name); secs += add; }
+  }
+  if (hits.includes('motion')) secs -= hits.includes('artifact') ? 55 : 0;            // a film already includes its page
+  if (hits.includes('artifact') && hits.includes('code')) secs -= 25;                  // an artifact already includes its code
+  if (WEB.test(prompt)) { const n = +(prompt.match(/(\d+)\s*(web )?searches/i) || [])[1] || 3; hits.push(`web×${n}`); secs += 10 * n; }
+  const implied = hits.map(h => h.startsWith('web') ? 'web' : TRIGGERS.find(([n]) => n === h)[3]);
+  const type = TYPE_ORDER.find(t => implied.includes(t)) || (followup ? 'followup' : 'short');
+  // hybrid: the measured mean for the detected type (when n ≥ 3) + time-model % for any extra work beyond that type's usual time
+  const c = BROWSER_COSTS[type], extra = BROWSER_TIME.b * (secs - BROWSER_SECS[type]);
+  const measured = c && c.n >= 3;
+  const pct = measured ? c.pct + extra : BROWSER_TIME.a + BROWSER_TIME.b * secs;
+  const spread = measured ? Math.max(0.15, c.hi - c.pct, c.pct - c.lo) : Math.max(0.15, 0.4 * pct);   // few runs → ±40%
+  return { mode: 'browser', from: 'prompt', type, triggers: hits, secs, pct: +pct.toFixed(2), lo: +Math.max(0.05, pct - spread).toFixed(2), hi: +(pct + spread).toFixed(2) };
+}
+
+const api = { browserFromPrompt, BROWSER_TIME, buildModel, estimate, category, CATS, FALLBACK_K, promptIndex, guessFromPrompt, keywordCat, browserEstimate, BROWSER_COSTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DuetPredict = api;
 })(typeof window !== 'undefined' ? window : globalThis);

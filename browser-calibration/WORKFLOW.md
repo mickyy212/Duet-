@@ -80,6 +80,8 @@ Found 2026-12-11: claude.ai's usage data has a **precise 5h figure to 0.1%** (`f
 
 - **Long units (> ~2 min, e.g. animations; 2026-12-11 14:45):** one batch can't hold the whole reply, and every extra batch is a driver step that lands mid-unit. Fix: batch A = navigate+read usage → send the unit → waits (~1.5 min) → done-check. If not done, ONE Bash `sleep` (up to ~9 min, in the sandbox; it costs no usage while it runs) instead of more Chrome batches. Then batch B = done-check → read usage. If still not done, another sleep. Right after, measure the driver step at the same context: batch C = read usage → (1 no-op step) → batch D = read usage; that gap = one clean driver step d. Unit = (B − A_start) − k·d, where k = driver steps taken between A and B (usually 2: the sleep call and batch B). Log the raw value, k and d in notes (`unit ≈ x`).
 
+- **Log features (2026-12-11 15:05):** add `secs=<reply seconds>; tools=<tool calls>` to each unit's notes (seconds = send → done-check passed; tools = steps shown in "Used X, Y and N more"). fit.js reads `secs=` for its time model (cost ≈ a + b·secs). Score the prompt estimator with `node browser-calibration/backtest.js`.
+
 **Next pieces (suggested):**
 - A01 (animation test, own piece): 3 fresh chats with a how/why question likely to make a ready-made animation (seasons, tides, rainbows); confirm by screenshot. Any P/S unit whose reply makes an animation is logged as A01, not under its own piece.
 - P02: 5 one-sentence questions in ONE chat, reading after each, to compare with P01's fresh-chat 0.43% and see the per-turn growth.
