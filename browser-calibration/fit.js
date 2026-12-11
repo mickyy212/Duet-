@@ -19,6 +19,7 @@ for (const r of rows) {
   let type = TYPE[r.piece];
   if (r.piece === 'P02') type = /new chat/.test(r.notes) ? 'short' : 'followup';
   if (r.piece === 'A01' && /same chat/.test(r.notes)) type = 'followup';
+  if (r.piece === 'F01') type = 'followup';                          // 1st follow-up after a longer reply (web etc.)
   if (r.piece === 'DRV') { if (!/1 driver step/.test(r.notes) || /NOT clean/.test(r.notes)) continue; type = 'driver'; }
   if (!type) continue;
   const fix = r.notes.match(/unit ≈\s*([\d.]+)/);                   // corrected value when a driver step leaked in

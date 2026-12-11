@@ -59,5 +59,5 @@ Raw usage data (`data/`, `state/`) is not uploaded, because it contains prompt t
 ## Browser mode (claude.ai replies, 2026-12-11)
 `GET /api/predict?mode=browser&type=<short|followup|animation|long|code|web|read|artifact|driver>&units=N&followups=N&driver=N`
 returns `{pct, lo, hi, secs}` from per-reply costs measured in precise mode (Opus 5.5 Medium, fresh chats). In code: `browserEstimate({type, units, followups, driverSteps})` in predict.js.
-Current table (% of 5h per reply, mean [range], n): short 0.5 [0.35–0.65] 10 · follow-up 0.13 [0.05–0.25] 4 · animation 0.6 3 · ~600 words 0.57 3 · code 0.63 4 · read file 0.6 3 · web ×3 0.9 [0.65–1.15] 6 · artifact 1.3 [1.05–1.55] 6 · driver step 0.23 8.
+Current table (% of 5h per reply, mean [range], n): short 0.5 11 · follow-up 0.12 5 · animation 0.6 3 · ~600 words 0.57 3 · code 0.6 5 · read file 0.6 3 · web ×3 0.91 7 · artifact 1.29 7 · driver step 0.21 10 (refit after V01, 2026-12-11; ranges in browser-calibration/browser-costs.json).
 Refit after new runs: `node browser-calibration/fit.js`, then paste its BROWSER_COSTS into predict.js.

@@ -71,3 +71,11 @@ S04,2026-12-11,web,1,93.7,,94.7,,,,,,0,,1.0,n,opus-5.5,precise 5h reading; Mediu
 S08,2026-12-11,edit,1,94.7,,95.9,,,,,,0,,1.2,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact to-do list; round 2; done-check passed
 DRV,2026-12-11,driver,0,95.9,,96.1,,,,,,0,,0.2,n,,precise 5h reading; Medium effort; 1 driver step; session ~50k
 S08,2026-12-11,edit,1,96.1,,97.2,,,,,,0,,1.1,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact dice roller; round 2; done-check passed
+DRV,2026-12-11,driver,0,3.9,,4.1,,,,,,0,0.46,0.2,n,,precise 5h reading; Medium effort; V01; 2 driver steps (predict check + uuid read) ≈0.1/step; new session ~45k; startup (clone + reads) not measured (5h reset 14:30 and first reading 3.9)
+S04,2026-12-11,web,1,4.1,,5.1,,,,,,0,0.9,1.0,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; 3 web searches; this year's largest tech acquisitions; V01 score; done-check passed
+DRV,2026-12-11,driver,0,5.1,,5.2,,,,,,0,0.23,0.1,n,,precise 5h reading; Medium effort; V01; 1 driver step; session ~50k
+F01,2026-12-11,web,1,5.2,,5.3,,,,,,0,0.13,0.1,n,opus-5.5,precise 5h reading; Medium effort; 1st follow-up after a web reply (same chat; "Which one was the largest? One sentence."); V01 score; done-check passed
+DRV,2026-12-11,driver,0,5.3,,5.5,,,,,,0,0.23,0.2,n,,precise 5h reading; Medium effort; V01; 1 driver step; session ~55k
+S08,2026-12-11,edit,1,5.5,,6.9,,,,,,0,1.3,1.4,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; artifact word counter; V01 score; done-check passed; after-reading taken next batch so includes ~1 driver step (~0.15) → unit ≈1.25
+P01,2026-12-11,chat,1,6.9,,7.4,,,,,,0,0.5,0.5,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; one-sentence question (capital of Australia); V01 score; done-check passed
+S03,2026-12-11,edit,1,7.4,,7.9,,,,,,0,0.63,0.5,n,opus-5.5,precise 5h reading; Medium effort; fresh chat; ~120-line JS text-adventure engine; V01 score; done-check passed (~40 s)
