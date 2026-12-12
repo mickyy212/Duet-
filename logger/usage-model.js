@@ -1,5 +1,6 @@
 // Duet usage model: predicts what share of the 5-hour limit a claude.ai prompt will use, before it is sent.
-// Built like Duet-ETA's eta-model.js: one file for the page (browser) and node tools.
+// Built like Duet-ETA's eta-model.js: one file for the page (browser), the logger userscript (copied in by
+// logger/sync.js) and node tools.
 // Method: each prompt gets a KIND from fixed keywords (the same groups the logger records; no prompt text kept).
 // The estimate for a kind starts from a prior (the calibration table measured 2026-12-11) and moves toward
 // the user's own logged turns of that kind as they pile up (weight n/(n+K)). The range is the 20th–80th
@@ -47,9 +48,9 @@
     if (v.has('recall')) return 'recall';
     return first ? 'short' : 'followup';
   }
-  const rowKind = r => kind(r.verbs, r.turn === '1');
+  const rowKind = r => kind(r.verbs, String(r.turn) === '1');  // CSV rows hold strings, the userscript's own rows numbers
   // A logged turn with a real cost: no 5-hour reset, not cut short by the next send.
-  const usable = r => r && r.cost !== '' && r.cost != null && !isNaN(+r.cost) && r.reset === '0' && !/\bcut=1\b/.test(r.tags || '');
+  const usable = r => r && r.cost !== '' && r.cost != null && !isNaN(+r.cost) && String(r.reset) === '0' && !/\bcut=1\b/.test(r.tags || '');
   const pct = (s, p) => { if (!s.length) return null; const i = (s.length - 1) * p, a = Math.floor(i), b = Math.ceil(i); return s[a] + (s[b] - s[a]) * (i - a); };
   // f: {verbs, first, ctxK} or {kind, first, ctxK}. rows: logger.csv rows. Returns {pct, lo, hi, kind, n, chat}.
   function predict(f, rows) {

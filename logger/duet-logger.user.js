@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.2.4
+// @version      0.3.0
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,7 +20,7 @@
 
 (() => {
   'use strict';
-  const V = '0.2.4';
+  const V = '0.3.0';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -240,39 +240,89 @@
     } catch { return null; }
   }
 
-  // ---------- estimate at send (v0.2.0): same kinds and numbers as logger/score.js ----------
-  // NEW = per-kind fit on logged turns (logger-fit.json "fit"), else OLD = the browser table with a chat-size add-on.
-  // logger-fit.json is re-read from the repo once an hour, so each refit reaches the box without a script update.
-  const FIT_URL = 'https://raw.githubusercontent.com/mickyy212/Duet-/main/browser-calibration/logger-fit.json';
-  const FIT_DEFAULT = {"fit":{"followup":{"n":37,"pct":0.2,"lo":0,"hi":0.6}},"old":{"followup":{"pct":0.12,"lo":0.05,"hi":0.25},"short":{"pct":0.5,"lo":0.35,"hi":0.65},"read":{"pct":0.6,"lo":0.45,"hi":0.75},"artifact":{"pct":1.37,"lo":1.05,"hi":1.95}}};
-  let FIT = get('fitCache', null) || FIT_DEFAULT;
-  function refreshFit() {
-    const at = get('fitAt', 0); if (Date.now() - at < 3600_000) return;
-    try {
-      GM_xmlhttpRequest({ method: 'GET', url: FIT_URL + '?t=' + Date.now(), onload: r => {
-        try { const j = JSON.parse(r.responseText); if (j && j.old) { FIT = { fit: j.fit || {}, old: j.old }; set('fitCache', FIT); set('fitAt', Date.now()); } } catch {}
-      } });
-    } catch {}
-  }
-  refreshFit(); setInterval(refreshFit, 600_000);
-  function estKind(verbs, first) {
-    const v = new Set(verbs.split(' ').filter(Boolean));
-    if (v.has('build') || v.has('film')) return v.has('film') ? 'motion' : 'build';
-    if (v.has('artifact')) return 'artifact';
-    if (v.has('web')) return 'web';
-    if (v.has('code')) return 'code';
-    if (v.has('repo') || v.has('resume')) return first ? 'repo_open' : 'read';
-    if (v.has('recall')) return 'recall';
-    return first ? 'short' : 'followup';
-  }
-  const OLDMAP = { repo_open: 'read', build: 'artifact' };
+  // ---------- estimate at send (v0.3.0): logger/usage-model.js, the same model as the site's predictor ----------
+  // Each kind starts from its measured prior and moves toward this browser's own logged turns of that kind
+  // (weight n/(n+4)); range = 20th–80th percentile, blended. Learns from every turn you log, no download needed.
+  // MODEL-START (copied from logger/usage-model.js by node logger/sync.js; edit that file, not this block)
+  const UsageModel = (function () {
+    const module = { exports: {} };
+    // Duet usage model: predicts what share of the 5-hour limit a claude.ai prompt will use, before it is sent.
+    // Built like Duet-ETA's eta-model.js: one file for the page (browser), the logger userscript (copied in by
+    // logger/sync.js) and node tools.
+    // Method: each prompt gets a KIND from fixed keywords (the same groups the logger records; no prompt text kept).
+    // The estimate for a kind starts from a prior (the calibration table measured 2026-12-11) and moves toward
+    // the user's own logged turns of that kind as they pile up (weight n/(n+K)). The range is the 20th–80th
+    // percentile of those turns, blended the same way, always covering the median of your own turns, and never
+    // narrower than ±0.1 (readings move in 0.1 steps).
+    (function (root, factory) {
+      module.exports = factory();
+    })(typeof self !== 'undefined' ? self : this, function () {
+      const MODEL_V = '1';
+      const K = 4;  // own turns needed before they outweigh the prior
+      // Priors, % of the 5-hour limit: [estimate, low, high]. From the calibration table (meter/predict.js BROWSER_COSTS).
+      const PRIORS = {
+        followup:  [0.12, 0.05, 0.25],  // follow-up in the same chat
+        short:     [0.5, 0.35, 0.65],   // first message, short answer
+        repo_open: [0.6, 0.45, 0.75],   // first message that opens a repo
+        read:      [0.6, 0.45, 0.75],   // follow-up that reads the repo
+        recall:    [0.87, 0.65, 1.25],  // show my existing thing
+        web:       [0.89, 0.65, 1.15],  // answer with web searches
+        code:      [0.6, 0.45, 0.75],   // code reply
+        artifact:  [1.37, 1.05, 1.95],  // small HTML artifact / page
+        build:     [1.37, 1.05, 1.95],  // build or make something
+        motion:    [4.27, 3.15, 6.15],  // animated film
+      };
+      const KINDS = Object.keys(PRIORS);
+      const NAMES = { followup: 'Follow-up', short: 'Short answer', repo_open: 'Opening a repo', read: 'Repo read', recall: 'Recall',
+        web: 'Web search', code: 'Code reply', artifact: 'Artifact', build: 'Build', motion: 'Film' };
+      // Same keyword groups as logger/duet-logger.user.js
+      const VERBS = {
+        build: /\b(build|make|create|draw|design|generate|write)\b/i, film: /\b(animation|animate|film|video|motion)\b/i,
+        artifact: /\b(artifact|page|site|dashboard|deck|slides|doc)\b/i, web: /\b(search|look up|latest|news|price|find out)\b/i,
+        code: /\b(code|script|function|bug|fix|debug|refactor)\b/i, repo: /\b(repo|handoff|commit|push|branch|github)\b/i,
+        resume: /\b(resume|continue|where we left|pick up)\b/i, explain: /\b(explain|why|how does|what is)\b/i,
+        edit: /\b(edit|change|update|rename|tweak)\b/i, recall: /\b(show|pull up|recall|find)\b.*\b(my|the)\b/i,
+      };
+      const verbsOf = text => Object.keys(VERBS).filter(k => VERBS[k].test(text || '')).join(' ');
+      // Same kinds as logger/score.js
+      function kind(verbs, first) {
+        const v = new Set((verbs || '').split(' ').filter(Boolean));
+        if (v.has('build') || v.has('film')) return v.has('film') ? 'motion' : 'build';
+        if (v.has('artifact')) return 'artifact';
+        if (v.has('web')) return 'web';
+        if (v.has('code')) return 'code';
+        if (v.has('repo') || v.has('resume')) return first ? 'repo_open' : 'read';
+        if (v.has('recall')) return 'recall';
+        return first ? 'short' : 'followup';
+      }
+      const rowKind = r => kind(r.verbs, String(r.turn) === '1');  // CSV rows hold strings, the userscript's own rows numbers
+      // A logged turn with a real cost: no 5-hour reset, not cut short by the next send.
+      const usable = r => r && r.cost !== '' && r.cost != null && !isNaN(+r.cost) && String(r.reset) === '0' && !/\bcut=1\b/.test(r.tags || '');
+      const pct = (s, p) => { if (!s.length) return null; const i = (s.length - 1) * p, a = Math.floor(i), b = Math.ceil(i); return s[a] + (s[b] - s[a]) * (i - a); };
+      // f: {verbs, first, ctxK} or {kind, first, ctxK}. rows: logger.csv rows. Returns {pct, lo, hi, kind, n, chat}.
+      function predict(f, rows) {
+        const k = f.kind || kind(f.verbs, f.first);
+        const own = (rows || []).filter(r => usable(r) && rowKind(r) === k).map(r => +r.cost).sort((a, b) => a - b);
+        const n = own.length, w = n / (n + K);
+        const chat = !f.first && +f.ctxK > 40 ? 0.004 * (+f.ctxK - 40) : 0;  // long-chat add-on, prior only (own turns already include it)
+        const P = PRIORS[k].map(x => x + chat);
+        const mix = (prior, p) => n ? (1 - w) * prior + w * pct(own, p) : prior;
+        let est = mix(P[0], 0.5), lo = mix(P[1], 0.2), hi = mix(P[2], 0.8);
+        if (n) { const m = pct(own, 0.5); lo = Math.min(lo, m); hi = Math.max(hi, m); }  // the range always covers your own typical turn
+        lo = Math.max(0, Math.min(lo, est - 0.1)); hi = Math.max(hi, est + 0.1);
+        const r2 = x => +x.toFixed(2);
+        return { pct: r2(est), lo: r2(lo), hi: r2(hi), kind: k, n, chat: r2(chat) };
+      }
+      // From the prompt text itself (the page's Try-it box). Nothing is kept.
+      const fromPrompt = (text, opts, rows) => predict({ verbs: verbsOf(text), first: !(opts && opts.followup), ctxK: (opts && opts.ctxK) || 0 }, rows);
+      return { MODEL_V, K, PRIORS, KINDS, NAMES, VERBS, verbsOf, kind, rowKind, usable, predict, fromPrompt };
+    });
+    return module.exports;
+  })();
+  // MODEL-END
   function estimate(verbs, first, ctxK) {
-    const k = estKind(verbs, first), f = (FIT.fit || {})[k];
-    if (f) return { kind: k, pct: +f.pct, lo: +f.lo, hi: +f.hi };
-    const c = FIT.old[OLDMAP[k] || k] || FIT.old.short;
-    const spread = Math.max(0.15, c.hi - c.pct, c.pct - c.lo);
-    const p = c.pct + (!first && ctxK > 40 ? 0.004 * (ctxK - 40) : 0);
-    return { kind: k, pct: +p.toFixed(2), lo: +Math.max(0.05, p - spread).toFixed(2), hi: +(p + spread).toFixed(2) };
+    const e = UsageModel.predict({ verbs, first, ctxK }, rows());
+    return { kind: e.kind, pct: e.pct, lo: e.lo, hi: e.hi, n: e.n };
   }
   const TOL = 0.05;  // readings are rounded to 0.1, as in score.js
   let curEst = null;
@@ -421,7 +471,7 @@
     const w = wk ? ` <span style="opacity:.6">· W ${wk.w}%</span>` : '';
     let line = '';
     if ((logging || busy) && curEst) {
-      line = `<div>est <b>${fmtP(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${curEst.kind})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
+      line = `<div>est <b>${fmtP(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${curEst.kind}${curEst.n ? ', from ' + curEst.n + ' of yours' : ''})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
     } else if (last) {
       const has = last.cost !== '' && last.est_pct !== '' && last.est_pct != null;
       const inr = has && +last.cost >= +last.est_lo - TOL && +last.cost <= +last.est_hi + TOL;

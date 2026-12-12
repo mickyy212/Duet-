@@ -39,7 +39,7 @@ h2 em,h1 em{font-style:italic;color:var(--sig)}
 .gauge .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .gauge .mid b{font:400 clamp(64px,9vw,112px)/1 var(--serif);color:var(--ink);text-shadow:0 0 30px rgba(94,240,255,.4)}
 .gauge .mid span{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
-.readouts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--rule);border-radius:4px;background:rgba(10,15,23,.7);backdrop-filter:blur(6px);margin-top:28px}
+.readouts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--rule);border-radius:4px;background:rgba(10,15,23,.7);backdrop-filter:blur(6px);margin-top:28px}
 .readouts div{padding:18px 18px 16px;border-right:1px solid var(--rule)}.readouts div:last-child{border-right:0}
 .readouts b{display:block;font:600 26px/1.1 var(--mono);color:var(--ink)}.readouts b small{font-size:13px;color:var(--dim);font-weight:400}
 .readouts span{display:block;font-size:12px;color:var(--dim);margin-top:6px;line-height:1.35}
@@ -299,7 +299,9 @@ Promise.all(['browser-calibration/results.csv','browser-calibration/tracker.csv'
  gauge(hf);
  const pb=[...B].reverse().find((b,i,a)=>b.after.units&&b.after.units<units.length)?.after;
  const pct=v=>isFinite(v)?Math.round(v*100)+'<small>%</small>':'–';
- $('readouts').innerHTML=[[pct(learn),`real prompts in range with learning (${GR.length} turns, each graded unseen)`],[pct(sIn),`real prompts in range, frozen forecaster (${S.length} turns)`],[pct(l20),'with learning, last 20 turns'],[pct(frac),`set-up tests in range (${units.length} tests, task kind known)`],[LG.length,'prompts logged at zero cost']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
+ // Usage box live score: the estimate the box showed at send (v0.3.0+, the learning model), against what the turn cost.
+ const BX=MU?LG.filter(r=>MU.usable(r)&&r.est_pct!==''&&!/^0\.[0-2]\./.test(r.v)):[],bIn=BX.filter(r=>+r.cost>=+r.est_lo-TOL&&+r.cost<=+r.est_hi+TOL).length;
+ $('readouts').innerHTML=[[pct(learn),`real prompts in range with learning (${GR.length} turns, each graded unseen)`],[pct(sIn),`real prompts in range, frozen forecaster (${S.length} turns)`],[pct(l20),'with learning, last 20 turns'],[BX.length?pct(bIn/BX.length):'–',BX.length?`Usage box live, est vs actual (${bIn} of ${BX.length} turns, v0.3+)`:'Usage box live, est vs actual (v0.3+): no turns yet'],[pct(frac),`set-up tests in range (${units.length} tests, task kind known)`],[LG.length,'prompts logged at zero cost']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
  const lok=LG.filter(r=>r.cost!==''&&r.reset==='0'),first=lok.filter(r=>r.turn==='1').map(r=>+r.cost),fol=lok.filter(r=>r.turn!=='1').map(r=>+r.cost),steps=LG.filter(r=>/src=api/.test(r.tags));
  if($('lreadouts'))$('lreadouts').innerHTML=[[LG.length,`turns logged in ${new Set(LG.map(r=>r.chat)).size} chats`],[f2(med(first))+'<small>%</small>','typical first-turn cost (median)'],[f2(med(fol))+'<small>%</small>','typical follow-up cost (median)'],[steps.length,'turns with tool steps read from the conversation data'],[isFinite(sIn)?Math.round(sIn*100)+'<small>%</small>':'–',`real turns in range (${S.length} graded)`]].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
  const rate=weekly(W),types=drawTypes();
