@@ -120,6 +120,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude web session] 2026-12-12 03:29 — logger v0.1.11: Usage box ~2 inches higher again (bottom 298px); the ETA box follows it. Files touched: logger/duet-logger.user.js, handoff.md.
 - [Claude web session] 2026-12-12 03:28 — logger v0.1.10: Usage box moved ~1 inch up (bottom 106px), beside the chat box's top right. ETA tracker v0.1.3: same size as the Usage box, stacks 6px above it. Files touched: logger/duet-logger.user.js, handoff.md.
 - [Claude web session] 2026-12-12 03:25 — logger v0.1.9: box renamed Duet → Usage and made smaller (11px, buttons on one row, ~40px tall vs ~58). ETA tracker v0.1.2 (Duet-ETA) finds the box as Usage or Duet and stacks above it. Files touched: logger/duet-logger.user.js, logger/README.md, logger/INSTALL.md, handoff.md.
 - [Claude web session] 2026-12-12 03:30 — new sister repo mickyy212/Duet-ETA (made via Chrome, public, Pages from main): ETA tracker userscript v0.1.0 + eta-model.js + tools + live page; pointer in README.md. Files touched: README.md, handoff.md.
