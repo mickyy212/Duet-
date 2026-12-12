@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.4
+// @version      0.1.5
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -18,7 +18,7 @@
 
 (() => {
   'use strict';
-  const V = '0.1.4';
+  const V = '0.1.5';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -110,15 +110,27 @@
   // ---------- page reading ----------
   const chatId = () => (location.pathname.match(/\/chat\/([\w-]+)/) || [])[1] || 'new';
   const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36).slice(0, 6); };
-  const composer = () => document.querySelector('div.ProseMirror[contenteditable="true"], [contenteditable="true"][role="textbox"], textarea');
+  // v0.1.5: the page can hold several text boxes (hidden ones too), so take the one being typed in,
+  // else the visible one nearest a Send button, else the largest visible one.
+  const EDIT = 'div.ProseMirror[contenteditable="true"], [contenteditable="true"][role="textbox"], [contenteditable="true"], textarea';
+  const shown = el => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  const composer = (hint) => {
+    const a = (hint && hint.closest && hint.closest(EDIT)) || (document.activeElement && document.activeElement.closest && document.activeElement.closest(EDIT));
+    if (a) return a;
+    const all = [...document.querySelectorAll(EDIT)].filter(shown);
+    const send = document.querySelector('button[aria-label*="Send" i]');
+    const near = send && all.find(el => { const f = send.closest('fieldset, form'); return f && f.contains(el); });
+    if (near) return near;
+    return all.sort((x, y) => y.clientWidth * y.clientHeight - x.clientWidth * x.clientHeight)[0] || null;
+  };
   const streaming = () => !!document.querySelector('button[aria-label*="Stop" i], [data-is-streaming="true"]');
   const chatChars = () => (document.querySelector('main') || document.body).innerText.length;
   const model = () => {
     const b = document.querySelector('[data-testid="model-selector-dropdown"], button[aria-label*="model" i]');
     return b ? b.innerText.trim().replace(/[^\w. -]/g, '').slice(0, 30) : '';
   };
-  const attachments = () => {
-    const box = composer(); if (!box) return 0;
+  const attachments = (box = composer()) => {
+    if (!box) return 0;
     const form = box.closest('fieldset, form') || box.parentElement?.parentElement?.parentElement;
     return form ? form.querySelectorAll('[data-testid*="file" i], [data-testid*="attachment" i], img[alt]').length : 0;
   };
@@ -282,16 +294,19 @@
 
   // ---------- send detection (capture phase, before the box is cleared) ----------
   let lastAttach = 0;
-  const grab = () => { const b = composer(); lastAttach = attachments(); return b ? (b.value ?? b.innerText) : ''; };
+  const grab = (hint) => { const b = composer(hint); lastAttach = attachments(b); return b ? (b.value ?? b.innerText ?? '') : ''; };
+  // v0.1.5: one line per send in the console ([Duet] …) so a missed send can be diagnosed without code
+  const sent = (how, text) => { console.info(`[Duet ${V}] send via ${how}: ${text.trim().length} chars, ${lastAttach} file(s)${!text.trim() && !lastAttach ? ' (empty, skipped)' : ''}`); onSend(text); };
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
-    const b = composer(); if (!b || !b.contains(e.target)) return;
-    onSend(grab());
+    if (!e.target.closest || !e.target.closest(EDIT)) return;
+    sent('enter', grab(e.target));
   }, true);
   document.addEventListener('click', e => {
     const btn = e.target.closest('button[aria-label*="Send" i]');
-    if (btn && !btn.disabled) onSend(grab());
+    if (btn && !btn.disabled) sent('button', grab());
   }, true);
+  console.info(`[Duet ${V}] loaded`);
 
   // ---------- idle reading: usage that moves while nothing is sent = other devices ----------
   setInterval(async () => {
