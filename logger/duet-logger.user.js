@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.3.1
+// @version      0.3.2
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,7 +20,7 @@
 
 (() => {
   'use strict';
-  const V = '0.3.1';
+  const V = '0.3.2';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -273,8 +273,8 @@
         motion:    [4.27, 3.15, 6.15],  // animated film
       };
       const KINDS = Object.keys(PRIORS);
-      const NAMES = { followup: 'Follow-up', short: 'Short answer', repo_open: 'Opening a repo', read: 'Repo read', recall: 'Recall',
-        web: 'Web search', code: 'Code reply', artifact: 'Artifact', build: 'Build', motion: 'Film' };
+      const NAMES = { followup: 'Reply in an ongoing chat', short: 'Question in a new chat', repo_open: 'Opening a code project', read: 'Reading a code project',
+        recall: 'Bringing back earlier work', web: 'Web search', code: 'Code', artifact: 'Web page or document', build: 'Making something', motion: 'Animation or video' };
       // Same keyword groups as logger/duet-logger.user.js
       const VERBS = {
         build: /\b(build|make|create|draw|design|generate|write)\b/i, film: /\b(animation|animate|film|video|motion)\b/i,
@@ -482,7 +482,7 @@
     const w = wk ? ` <span style="opacity:.6">· W ${wk.w}%</span>` : '';
     let line = '';
     if ((logging || busy) && curEst) {
-      line = `<div>est <b>${fmtP(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${curEst.kind}${curEst.n ? ', from ' + curEst.n + ' of yours' : ''})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
+      line = `<div>est <b>${fmtP(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${(UsageModel.NAMES[curEst.kind] || curEst.kind).toLowerCase()}${curEst.n ? ', learned from ' + curEst.n + ' of yours' : ''})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
     } else if (last) {
       const has = last.cost !== '' && last.est_pct !== '' && last.est_pct != null;
       const inr = has && +last.cost >= +last.est_lo - TOL && +last.cost <= +last.est_hi + TOL;

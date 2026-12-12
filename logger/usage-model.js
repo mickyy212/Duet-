@@ -26,8 +26,8 @@
     motion:    [4.27, 3.15, 6.15],  // animated film
   };
   const KINDS = Object.keys(PRIORS);
-  const NAMES = { followup: 'Follow-up', short: 'Short answer', repo_open: 'Opening a repo', read: 'Repo read', recall: 'Recall',
-    web: 'Web search', code: 'Code reply', artifact: 'Artifact', build: 'Build', motion: 'Film' };
+  const NAMES = { followup: 'Reply in an ongoing chat', short: 'Question in a new chat', repo_open: 'Opening a code project', read: 'Reading a code project',
+    recall: 'Bringing back earlier work', web: 'Web search', code: 'Code', artifact: 'Web page or document', build: 'Making something', motion: 'Animation or video' };
   // Same keyword groups as logger/duet-logger.user.js
   const VERBS = {
     build: /\b(build|make|create|draw|design|generate|write)\b/i, film: /\b(animation|animate|film|video|motion)\b/i,

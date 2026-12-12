@@ -1,316 +1,274 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Duet: usage prediction accuracy</title>
-<meta name="description" content="Duet predicts how much of Claude's usage limit a prompt will cost before it is sent. Live accuracy, findings, and a log of every data batch.">
+<title>Duet Usage: what will this Claude prompt cost?</title>
+<meta name="description" content="A free browser add-on for claude.ai that estimates how much of your Claude usage limit a prompt will use before you send it, then shows what it really used. It learns from your own prompts.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#04060a;--panel:#0a0f17;--panel2:#0e1520;--ink:#e9eff8;--dim:#8592a8;--faint:#46526a;--rule:#1a2433;
- --sig:#5ef0ff;--sig2:#2bb8d6;--hit:#5ef0ff;--miss:#ffb547;--hot:#ff6b5e;--vio:#a98bff;--ok:#5dffb0;
+:root{color-scheme:dark;--bg:#04060a;--panel:#0a0f17;--panel2:#0f161f;--ink:#edf1f6;--dim:#8a95a8;--faint:#4a5568;--rule:#1b2532;
+ --sig:#5ef0ff;--glow:rgba(94,240,255,.35);--hit:#5dffb0;--miss:#ff7a5e;--ok:#5dffb0;--amber:#ffb547;
  --serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,monospace;--sans:Inter,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
- background:radial-gradient(900px 600px at 78% -8%,rgba(94,240,255,.13),transparent 60%),radial-gradient(700px 500px at 0% 30%,rgba(169,139,255,.08),transparent 60%),
- linear-gradient(rgba(94,240,255,.035) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(94,240,255,.035) 1px,transparent 1px) 0 0/44px 44px;
+ background:radial-gradient(900px 600px at 80% -10%,rgba(94,240,255,.12),transparent 60%),radial-gradient(700px 500px at 0% 35%,rgba(93,255,176,.05),transparent 60%),
+ linear-gradient(rgba(94,240,255,.03) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(94,240,255,.03) 1px,transparent 1px) 0 0/44px 44px;
  mask-image:linear-gradient(#000 0,#000 55%,transparent 100%)}
-main{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 22px 80px}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 22px 80px}
 a{color:var(--sig)}
 .mono{font-family:var(--mono)}.dim{color:var(--dim)}.small{font-size:13px}
 h1,h2,h3{margin:0;font-weight:400}
-h2{font:400 clamp(34px,4.2vw,52px)/1.02 var(--serif);letter-spacing:-.01em}
-h2 em,h1 em{font-style:italic;color:var(--sig)}
-.sec{margin-top:96px}
+h2{font:400 clamp(32px,4vw,50px)/1.04 var(--serif);letter-spacing:-.01em}
+h1 em,h2 em{font-style:italic;color:var(--sig)}
+.sec{margin-top:88px}
 .eyebrow{font:600 11px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--sig);display:flex;gap:10px;align-items:center;margin-bottom:14px}
 .eyebrow::before{content:"";width:28px;height:1px;background:var(--sig)}
-.lede{color:var(--dim);max-width:70ch;margin:12px 0 0}
-/* top bar */
+.lede{color:var(--dim);max-width:68ch;margin:12px 0 0}
 .bar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--rule);font:500 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.bar a{text-decoration:none}
 .live{color:var(--ok);display:inline-flex;gap:8px;align-items:center}.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.25}}
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:48px;align-items:center;padding:64px 0 24px}
-.hero h1{font:400 clamp(44px,6.4vw,86px)/.98 var(--serif);letter-spacing:-.02em}
-.hero h1 .n{font-style:italic;color:var(--sig);text-shadow:0 0 40px rgba(94,240,255,.35)}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:48px;align-items:center;padding:60px 0 20px}
+.hero h1{font:400 clamp(42px,6vw,82px)/.98 var(--serif);letter-spacing:-.02em}
 .hero .sub{font-size:18px;color:var(--dim);max-width:52ch;margin:22px 0 0}
-.gauge{position:relative;aspect-ratio:1;max-width:420px;width:100%;justify-self:center}
+.cta{display:inline-block;margin-top:26px;padding:12px 20px;border-radius:6px;background:var(--sig);color:#04060a;font:600 15px var(--sans);text-decoration:none}
+.cta2{margin-left:16px;font-size:15px}
+.gauge{position:relative;aspect-ratio:1;max-width:380px;width:100%;justify-self:center}
 .gauge svg{width:100%;height:100%;overflow:visible}
-.gauge .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.gauge .mid b{font:400 clamp(64px,9vw,112px)/1 var(--serif);color:var(--ink);text-shadow:0 0 30px rgba(94,240,255,.4)}
-.gauge .mid span{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
-.readouts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--rule);border-radius:4px;background:rgba(10,15,23,.7);backdrop-filter:blur(6px);margin-top:28px}
-.readouts div{padding:18px 18px 16px;border-right:1px solid var(--rule)}.readouts div:last-child{border-right:0}
-.readouts b{display:block;font:600 26px/1.1 var(--mono);color:var(--ink)}.readouts b small{font-size:13px;color:var(--dim);font-weight:400}
+.gauge .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 60px}
+.gauge .mid b{font:400 clamp(60px,8vw,104px)/1 var(--serif);text-shadow:0 0 30px var(--glow)}
+.gauge .mid span{font:600 11px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.readouts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--rule);border-radius:4px;background:rgba(10,15,23,.75);margin-top:26px}
+.readouts div{padding:18px;border-right:1px solid var(--rule)}.readouts div:last-child{border-right:0}
+.readouts b{display:block;font:600 26px/1.1 var(--mono)}.readouts b small{font-size:13px;color:var(--dim);font-weight:400}
 .readouts span{display:block;font-size:12px;color:var(--dim);margin-top:6px;line-height:1.35}
-.delta{font:600 11px var(--mono);margin-left:6px}.up{color:var(--ok)}.down{color:var(--hot)}.flat{color:var(--faint)}.neu{color:var(--dim)}
-/* findings */
-.finds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;gap:16px;margin-top:36px}
-.find{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--rule);border-radius:6px;padding:22px 22px 20px;overflow:hidden;transition:border-color .2s,transform .2s}
-.find:hover{border-color:rgba(94,240,255,.4);transform:translateY(-2px)}
-.find::after{content:"";position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,var(--sig),transparent)}
-.find.big{grid-column:span 2}
-.find .no{font:600 11px var(--mono);letter-spacing:.16em;color:var(--sig)}
-.find .tag{float:right;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);border:1px solid var(--rule);border-radius:99px;padding:2px 8px}
-.find .tag.auto{color:var(--ok);border-color:rgba(93,255,176,.3)}
-.find .stat{font:400 54px/1 var(--serif);margin:16px 0 4px;color:var(--ink)}.find .stat em{color:var(--sig)}
-.find h3{font:600 17px/1.35 var(--sans);margin:8px 0 8px}
-.find p{margin:0;color:var(--dim);font-size:14.5px}
-/* charts */
-.panel{background:rgba(10,15,23,.82);border:1px solid var(--rule);border-radius:6px;padding:22px}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.ph{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.panel{background:rgba(10,15,23,.85);border:1px solid var(--rule);border-radius:6px;padding:22px}
+.ph{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px}
 .ph h3{font:600 15px var(--sans)}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font:500 11px var(--mono);color:var(--dim);letter-spacing:.06em}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-svg{display:block;width:100%}
-svg text{font-family:var(--mono)}
-.tip{position:fixed;pointer-events:none;z-index:9;background:#0d1522;border:1px solid rgba(94,240,255,.35);border-radius:4px;padding:8px 10px;font:12px/1.45 var(--mono);color:var(--ink);max-width:300px;opacity:0;transition:opacity .12s;box-shadow:0 8px 30px rgba(0,0,0,.5)}
-/* log */
-.log{margin-top:30px;border-left:1px solid var(--rule);margin-left:10px}
-.entry{position:relative;padding:0 0 26px 30px}
-.entry::before{content:"";position:absolute;left:-6px;top:7px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--faint)}
-.entry.logger::before{border-color:var(--ok);box-shadow:0 0 12px rgba(93,255,176,.6)}
-.entry.tracker::before{border-color:var(--vio)}
-.entry.calibration::before{border-color:var(--sig)}
-.entry.ms::before{background:var(--miss);border-color:var(--miss);box-shadow:0 0 14px rgba(255,181,71,.7)}
-.entry .when{font:500 11px var(--mono);color:var(--dim);letter-spacing:.06em}
-.chip{display:inline-block;font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:99px;margin-left:8px;border:1px solid}
-.chip.logger{color:var(--ok);border-color:rgba(93,255,176,.35)}.chip.tracker{color:var(--vio);border-color:rgba(169,139,255,.35)}
-.chip.calibration{color:var(--sig);border-color:rgba(94,240,255,.35)}.chip.milestone{color:var(--miss);border-color:rgba(255,181,71,.4)}
-.chip.new{color:#04060a;background:var(--ok);border-color:var(--ok)}
-.entry h4{margin:6px 0 4px;font:500 16px/1.35 var(--sans)}
-.entry.ms h4{font:italic 400 24px/1.2 var(--serif);color:var(--miss)}
-.entry .said{color:var(--dim);font-size:14px;margin:4px 0 0;max-width:80ch}
-.metrics{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.metric{font:12px var(--mono);background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:4px 8px;color:var(--dim)}.metric b{color:var(--ink);font-weight:600}
-.more{background:none;border:1px solid var(--rule);color:var(--sig);font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:12px 18px;border-radius:4px;cursor:pointer;margin-left:30px;min-height:44px}
-.more:hover{border-color:var(--sig)}
-/* types */
-.trow{display:grid;grid-template-columns:11em minmax(0,1fr) 9em;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.trow .b{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--sig2),var(--sig));box-shadow:0 0 12px rgba(94,240,255,.35)}
-.trow .b.bad{background:linear-gradient(90deg,#c97b1d,var(--miss));box-shadow:0 0 12px rgba(255,181,71,.35)}
-/* tables */
-table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
-th{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}td.n{font-family:var(--mono)}
-.box{font:600 12px var(--mono);background:rgba(94,240,255,.08);color:var(--sig);border:1px solid rgba(94,240,255,.25);border-radius:3px;padding:2px 7px;white-space:nowrap}
-.scroll{overflow-x:auto}
-/* predictor */
-.pred{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;margin-top:28px}
-textarea{width:100%;min-height:110px;font:16px var(--sans);padding:14px;border:1px solid var(--rule);border-radius:4px;background:#060a10;color:var(--ink)}
-textarea:focus,input:focus,button:focus-visible{outline:2px solid var(--sig);outline-offset:1px}
-.opts{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;font-size:14px;align-items:center;color:var(--dim)}
-.opts label{display:flex;gap:8px;align-items:center;min-height:44px}input[type=range]{width:150px;accent-color:var(--sig)}input[type=checkbox]{accent-color:var(--sig);width:18px;height:18px}
-.out b{display:block;font:400 76px/1 var(--serif);color:var(--sig);text-shadow:0 0 30px rgba(94,240,255,.35);margin:6px 0}
-.out ul{padding-left:18px;font-size:14px;color:var(--dim)}
-footer{margin-top:90px;padding-top:20px;border-top:1px solid var(--rule);font:12px var(--mono);color:var(--dim)}
-.reveal{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}.reveal.in{opacity:1;transform:none}
-@media(max-width:980px){.hero{grid-template-columns:1fr}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.readouts div{border-bottom:1px solid var(--rule)}.finds{grid-template-columns:1fr 1fr}.find.big{grid-column:span 2}.grid2,.pred{grid-template-columns:1fr}}
-@media(max-width:620px){.finds{grid-template-columns:1fr}.find.big{grid-column:auto}.trow{grid-template-columns:8em minmax(0,1fr) 7em}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
-</style></head><body><main>
-
-<div class="bar"><span>Duet laboratory · usage prediction program</span> <a href="#predict" style="color:var(--sig);margin-left:14px">Predict a prompt ↓</a><span class="live"><i></i><span id="stamp">Live data</span></span></div>
+.legend{display:flex;gap:16px;font-size:12px;color:var(--dim)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+svg text{font:11px var(--mono);fill:var(--dim)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+.how h3{font:400 28px/1.1 var(--serif);margin:6px 0 8px}.how .n{font:400 40px/1 var(--serif);color:var(--sig)}.how p{color:var(--dim);margin:0;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule)}
+td{padding:11px 12px;border-bottom:1px solid var(--rule)}td.n{font-family:var(--mono);text-align:right}th.n{text-align:right}
+.empty{border:1px dashed var(--rule);border-radius:6px;padding:28px;color:var(--dim);text-align:center}
+textarea{width:100%;min-height:96px;background:var(--panel2);border:1px solid var(--rule);border-radius:6px;color:var(--ink);font:15px/1.5 var(--sans);padding:14px;resize:vertical}
+textarea:focus{outline:1px solid var(--sig)}
+.opts{display:flex;gap:22px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--dim);align-items:center}
+.pred{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;margin-top:26px;align-items:start}
+.out b{display:block;font:400 72px/1 var(--serif);color:var(--sig);text-shadow:0 0 30px var(--glow)}
+.out .rng{font:600 14px var(--mono);color:var(--ink);margin-top:8px}
+.out ul{padding-left:18px;margin:12px 0 0;font-size:14px;color:var(--dim)}
+.finds{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+.find .stat{font:400 52px/1 var(--serif);color:var(--sig);margin:4px 0 10px}.find h3{font:600 16px/1.35 var(--sans);margin-bottom:8px}.find p{color:var(--dim);font-size:14px;margin:0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.steps li{counter-increment:s;padding:14px 16px 14px 56px;position:relative;background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:12px;font:400 28px/1 var(--serif);color:var(--sig)}
+code{font:13px var(--mono);background:var(--panel2);border:1px solid var(--rule);border-radius:4px;padding:1px 6px}
+.note{margin-top:16px;padding:16px 18px;border-left:2px solid var(--sig);background:var(--panel);border-radius:0 6px 6px 0;color:var(--dim);font-size:15px}
+footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-size:13px;color:var(--faint)}
+@media (max-width:860px){.hero,.grid2,.grid3,.pred,.finds{grid-template-columns:1fr}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.readouts div{border-bottom:1px solid var(--rule)}}
+</style></head>
+<body><main>
+<div class="bar"><span>Duet Usage · for claude.ai</span><span class="live"><i></i><span id="upd">reading data…</span></span><span><a href="#how">How it works</a> · <a href="#try">Try it</a> · <a href="#install">Install</a> · <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a></span></div>
 
 <section class="hero">
  <div>
-  <div class="eyebrow" id="kick">Status report</div>
-  <h1 id="headline">Reading the instruments…</h1>
-  <p class="sub" id="sub">Duet tries to predict how much of Claude's 5-hour usage limit a prompt will use <em>before</em> it is sent. Every number on this page comes from a real measurement.</p>
+  <div class="eyebrow">Before you hit send</div>
+  <h1>What will this prompt <em>cost?</em></h1>
+  <p class="sub">Claude plans limit how much you can use in a rolling 5-hour window. Duet Usage is a small, free add-on for claude.ai that estimates how much of that limit a prompt will use as you send it, then shows what it really used. The more you use it, the better its estimates get, because it learns from your own prompts.</p>
+  <a class="cta" href="#install">Install it, free</a><a class="cta2" href="#try">or try an estimate here ↓</a>
  </div>
- <div class="gauge" aria-label="Share of real prompts whose forecast landed in range"><svg viewBox="0 0 200 200" id="gsvg"></svg><div class="mid"><b id="gnum">–</b><span id="glab">real prompts in range</span></div></div>
+ <div class="gauge"><svg viewBox="0 0 200 200" id="gsvg"></svg><div class="mid"><b id="gnum">–</b><span>of real prompts landed inside the estimate</span></div></div>
 </section>
-<div class="readouts reveal" id="readouts"></div>
+<div class="readouts">
+ <div><b id="r1">–</b><span>of prompts landed inside the estimate</span></div>
+ <div><b id="r2">–</b><span>of the last 20 prompts did</span></div>
+ <div><b id="r3">–</b><span>shown live in the box, then checked</span></div>
+ <div><b id="r4">–</b><span>prompts measured so far</span></div>
+ <div><b id="r5">–</b><span>typical cost of a chat's first message</span></div>
+ <div><b id="r6">–</b><span>typical cost of a reply after that</span></div>
+</div>
+<p class="small dim" style="margin:12px 0 0">Costs are shown as a share of the 5-hour limit: 1% means one hundredth of it. "Inside the estimate" means the real cost fell within the range the estimate gave (to the nearest 0.1%, the step claude.ai reports in).</p>
 
-<section class="sec reveal" id="predict">
+<section class="sec" id="how">
+ <div class="eyebrow">How it works</div>
+ <h2>Three steps, <em>all in your browser</em></h2>
+ <div class="grid3 how">
+  <div class="panel"><div class="n">1</div><h3>You send a prompt</h3><p>A small <b>Usage</b> box in the corner of claude.ai shows an estimate, such as <code>est 0.2% (0.1–0.6%)</code>: the likely cost and the range it should fall in.</p></div>
+  <div class="panel"><div class="n">2</div><h3>Claude replies</h3><p>The box reads your usage before and after, and shows what the prompt really used: <code>last: 0.3% vs est 0.2%</code>, green if it landed in the range, red if not.</p></div>
+  <div class="panel"><div class="n">3</div><h3>It learns from you</h3><p>Each kind of prompt starts from typical costs. As you use it, your own prompts take over: after about four of a kind, they count for more than the starting estimate.</p></div>
+ </div>
+ <div class="note">Your prompt text never leaves your browser. The box only records numbers (cost, time, chat length) and a few fixed words that describe the prompt, such as "code" or "web". Measuring uses none of your Claude usage.</div>
+</section>
+
+<section class="sec" id="try">
  <div class="eyebrow">Try it</div>
- <h2>Predict <em>a prompt</em></h2>
- <p class="lede">Type or paste a prompt. This uses the same kinds as the logger and learns from every logged turn: each kind starts from its measured prior and moves toward your own turns of that kind as they pile up. Nothing you type leaves this page.</p>
- <div class="pred panel">
-  <div><textarea id="q" aria-label="Prompt to predict">Rebuild the soundtrack artifact</textarea>
-   <div class="opts"><label><input type="checkbox" id="fu"> Follow-up in an existing chat</label>
-    <label>Chat context <input type="range" id="ctx" min="0" max="200" step="5" value="0"> <span id="ctxv" class="mono">0k</span></label></div></div>
-  <div class="out" id="out"></div>
+ <h2>Estimate <em>a prompt</em></h2>
+ <p class="lede">Type or paste a prompt. This runs the same estimate as the box, using every prompt measured below. Nothing you type leaves this page.</p>
+ <div class="pred">
+  <div class="panel"><textarea id="q" aria-label="Prompt to estimate">Build a small web page that converts recipes between metric and imperial</textarea>
+   <div class="opts"><label><input type="checkbox" id="fu"> This is a reply in a chat that's already going</label>
+    <label>Chat length so far <input type="range" id="ctx" min="0" max="200" step="5" value="0"> <span id="ctxv" class="mono">short</span></label></div></div>
+  <div class="panel out" id="out"></div>
  </div>
- <div class="panel scroll" style="margin-top:22px"><table><thead><tr><th>Kind</th><th class="n">Logged</th><th class="n">Median real</th><th class="n">Estimate now</th><th class="n">Range now</th><th class="n">Own weight</th></tr></thead><tbody id="ukinds"></tbody></table></div>
+ <div class="panel" style="margin-top:16px;overflow-x:auto"><div class="ph"><h3>Every kind of prompt, as of today</h3><span class="small dim">updates with every new measurement</span></div>
+  <table><thead><tr><th>Kind of prompt</th><th class="n">Measured</th><th class="n">Typical real cost</th><th class="n">Estimate now</th><th class="n">Range now</th><th class="n">Learned from you</th></tr></thead><tbody id="ukinds"></tbody></table></div>
 </section>
 
-<section class="sec reveal">
- <div class="eyebrow">Findings</div>
- <h2>What the measurements <em>found</em></h2>
- <p class="lede">Each finding is backed by measured data. Cards tagged <span class="mono" style="color:var(--ok)">LIVE</span> are recalculated from the data files every time this page loads, so they change as new batches arrive.</p>
+<section class="sec">
+ <div class="eyebrow">Accuracy</div>
+ <h2>Every prompt, <em>against its estimate</em></h2>
+ <p class="lede">One column per measured prompt, oldest on the left. The bar is the range the estimate gives for it, worked out from every other prompt but not that one, so it never gets to peek at the answer. The dot is what it really cost.</p>
+ <div class="panel" style="margin-top:26px"><div class="ph"><h3>Estimated range vs real cost, % of the 5-hour limit</h3><div class="legend"><span><i style="background:#2b3a4c;border-radius:2px"></i>estimated range</span><span><i style="background:var(--hit)"></i>inside</span><span><i style="background:var(--miss)"></i>outside</span></div></div><div id="pa"></div></div>
+ <div class="grid2">
+  <div class="panel"><div class="ph"><h3>Is it getting better?</h3><span class="small dim">higher is better</span></div><div id="evo1"></div><p class="small dim" style="margin:8px 0 0">Share of prompts that landed inside the estimate, counting only what was known at the time: each prompt is estimated from the ones before it, as the box would have. A rising line means it's learning.</p></div>
+  <div class="panel"><div class="ph"><h3>Learning vs starting estimates</h3><span class="small dim">last 20 prompts, rolling</span></div><div id="evo2"></div><p class="small dim" style="margin:8px 0 0"><b style="color:var(--sig)">Blue</b>: the estimate learning from your prompts. <b style="color:var(--amber)">Amber</b>: the typical costs it starts from, never updated. The gap is what learning adds.</p></div>
+ </div>
+</section>
+
+<section class="sec">
+ <div class="eyebrow">What the measurements show</div>
+ <h2>Things worth <em>knowing</em></h2>
+ <p class="lede">Each card is worked out from the measured prompts every time this page loads, so the numbers move as new measurements come in.</p>
  <div class="finds" id="finds"></div>
 </section>
 
-<section class="sec reveal">
- <div class="eyebrow">Accuracy</div>
- <h2>Every prediction, <em>against what it cost</em></h2>
- <p class="lede">These are the set-up tests, where each task's kind was known before it ran<span id="tscore"></span>. One column per measured prompt, oldest on the left. The bar is the range predicted before sending; the dot is what it actually used. Cyan dot inside its bar: a correct call. Amber outside: a miss.</p>
- <div class="panel" style="margin-top:26px"><div class="ph"><h3>Predicted range vs actual cost, % of the 5-hour limit</h3><div class="legend"><span><i style="background:#2a3a4c;border-radius:2px"></i>predicted range</span><span><i style="background:var(--hit);box-shadow:0 0 8px var(--hit)"></i>inside range</span><span><i style="background:var(--miss)"></i>missed</span></div></div><svg id="pa" height="340"></svg></div>
+<section class="sec" id="install">
+ <div class="eyebrow">Get it</div>
+ <h2>Install <em>in two minutes</em></h2>
+ <p class="lede">It works in Chrome or Edge on a computer, through Tampermonkey, a popular free extension that runs small scripts on websites.</p>
+ <ol class="steps">
+  <li>Add <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> to your browser. Then right-click its icon → <b>Manage extension</b> → turn on <b>Allow User Scripts</b>.</li>
+  <li>Open <a href="https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js">the Duet Usage script</a> and click <b>Install</b>. The script keeps itself up to date.</li>
+  <li>Refresh claude.ai. The <b>Usage</b> box appears in the bottom-right corner. Send a prompt and watch the estimate, then the real cost.</li>
+ </ol>
+ <div class="note"><b style="color:var(--ink)">Want your own page like this one, showing only your prompts?</b> If you use Claude, paste this into any Claude chat and it will walk you through setting one up, free:<br><code>From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install</code><br>Now and then the box will remind you to save your measurements (<b>CSV</b> button) and hand them to Claude, which updates your page. That step is the only one that uses a little of your Claude usage, so the box only asks when there's enough new data to be worth it.</div>
 </section>
 
-<section class="sec reveal">
- <div class="eyebrow">Over time</div>
- <h2>How accuracy <em>changed</em> as data arrived</h2>
- <p class="lede" id="evolede">Each point is the score on your real prompts after one data batch. Left: the learning forecaster, graded fairly (each turn is hidden from it, then predicted from all the others). Right: the frozen forecaster, whose numbers never change. If the left line rises or stays high as turns pile up, the predictor is getting better.</p>
- <div class="grid2" style="margin-top:26px">
-  <div class="panel"><div class="ph"><h3>Real prompts in range, with learning</h3><span class="small dim">higher is better</span></div><svg id="evo1" height="240"></svg></div>
-  <div class="panel"><div class="ph"><h3>Real prompts in range, frozen forecaster</h3><span class="small dim">the baseline</span></div><svg id="evo2" height="240"></svg></div>
- </div>
-</section>
-
-<section class="sec reveal" id="batches">
- <div class="eyebrow">Batch log</div>
- <h2>Every batch, <em>and what it changed</em></h2>
- <p class="lede">Newest first. Each entry is one data commit to the repo. The figures show the running totals after that batch, with the change from the batch before it (▲ ▼). Amber entries mark when a new tool came online, such as the logger.</p>
- <div class="log" id="log"></div>
- <button class="more" id="morebtn" hidden>Show older batches</button>
-</section>
-
-<footer>Data: <a href="browser-calibration/results.csv">results.csv</a> · <a href="browser-calibration/tracker.csv">tracker.csv</a> · <a href="browser-calibration/logger.csv">logger.csv</a> · <a href="browser-calibration/logger-weekly.csv">logger-weekly.csv</a> · <a href="browser-calibration/batches.json">batches.json</a> · <a href="handoff.md">handoff.md</a><br>The range for a calibration unit is the predictor's band of ±max(0.15, 30%). All costs are % of Claude's 5-hour usage limit.</footer>
+<footer>Duet Usage is free and runs entirely in your browser. Measured data on this page: <a href="browser-calibration/logger.csv">prompt measurements</a> and <a href="browser-calibration/logger-weekly.csv">weekly-limit readings</a> (numbers and fixed keywords only, no prompt text). Source code: <a href="https://github.com/mickyy212/Duet-">github.com/mickyy212/Duet-</a>. Sister tool: <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a>, which estimates how long a reply will take.</footer>
 </main>
-<div class="tip" id="tip"></div>
 <script src="logger/usage-model.js"></script>
 <script>
-{
-const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const csv=t=>{const L=(t||'').trim().split(/\r?\n/).filter(Boolean);if(L.length<2)return[];const h=L[0].split(',');return L.slice(1).map(l=>{const v=l.split(',');return Object.fromEntries(h.map((k,i)=>[k,v[i]??'']))})};
-const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN, med=a=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}, f2=x=>isFinite(x)?(+x).toFixed(2):'–';
-const NAMES={short:'Short answer',followup:'Follow-up',driver:'Driver step',animation:'How/why',code:'Code reply',long:'Long answer',web:'Web search',artifact:'Artifact',read:'Repo read',motion:'Film',recall:'Recall',repoedit:'Repo edit',edit:'Film',chat:'Chat reply'};
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ET=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-const tip=$('tip');function showTip(e,h){tip.innerHTML=h;tip.style.opacity=1;const x=Math.min(e.clientX+14,innerWidth-310);tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px'}
-document.addEventListener('pointerover',e=>{const t=e.target.closest('[data-tip]');if(t)showTip(e,t.dataset.tip)});
-document.addEventListener('pointermove',e=>{if(tip.style.opacity==1&&e.target.closest('[data-tip]'))showTip(e,e.target.closest('[data-tip]').dataset.tip)});
-document.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]'))tip.style.opacity=0});
-function countUp(el,to,fmt,ms=1400){if(RM){el.textContent=fmt(to);return}const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=fmt(to*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
-const rio=new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}}),{threshold:.06});document.querySelectorAll('.reveal').forEach(el=>rio.observe(el));
-const dl=(d,dir,unit='',dp=2)=>{if(!isFinite(d)||Math.abs(d)<1e-9)return`<span class="delta flat">±0</span>`;const good=dir==='up'?d>0:d<0;return`<span class="delta ${dir==='n'?'neu':good?'up':'down'}">${d>0?'▲':'▼'}${Math.abs(d).toFixed(dp)}${unit}</span>`};
+const $ = id => document.getElementById(id), M = window.UsageModel, TOL = .05;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const f2 = x => isFinite(x) ? (+x).toFixed(2) : '–', pc = x => x == null || !isFinite(x) ? '–' : Math.round(x * 100) + '<small>%</small>';
+const med = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, sum = a => a.reduce((x, y) => x + y, 0);
+const NAME = k => (M.NAMES[k] || k);
+let LG = [], WK = [];
+function csv(t) { const L = t.trim().split(/\r?\n/), h = L[0].split(','); return L.slice(1).filter(Boolean).map(l => { const v = l.split(','); return Object.fromEntries(h.map((k, i) => [k, v[i] ?? ''])); }); }
+const fOf = r => ({ verbs: r.verbs, first: String(r.turn) === '1', ctxK: +r.ctx_k });
+const inR = (r, e) => +r.cost >= e.lo - TOL && +r.cost <= e.hi + TOL;
+// leave-one-out: estimate each prompt from all the others
+const loo = r => M.predict(fOf(r), LG.filter(x => x !== r));
+// as it would have been at the time: only prompts logged before this one
+const online = (r, i) => M.predict(fOf(r), LG.slice(0, i));
 
-function gauge(frac){const s=$('gsvg'),R=84,C=2*Math.PI*R;let g=`<defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#2bb8d6"/><stop offset="1" stop-color="#5ef0ff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
- for(let i=0;i<60;i++){const a=i/60*2*Math.PI-Math.PI/2,r1=96,r2=i%5?99:102;g+=`<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+r2*Math.cos(a)}" y2="${100+r2*Math.sin(a)}" stroke="${i/60<frac?'#5ef0ff':'#1a2433'}" stroke-width="${i%5?.8:1.4}" opacity="${i/60<frac?.8:1}"/>`}
- g+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="#111a26" stroke-width="10"/><circle id="garc" cx="100" cy="100" r="${R}" fill="none" stroke="url(#gg)" stroke-width="10" stroke-linecap="round" filter="url(#glow)" transform="rotate(-90 100 100)" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)"/>`;
- g+=`<circle cx="100" cy="100" r="70" fill="none" stroke="#1a2433" stroke-dasharray="1 5"/>`;s.innerHTML=g;
- requestAnimationFrame(()=>requestAnimationFrame(()=>{$('garc').style.strokeDashoffset=C*(1-frac)}));countUp($('gnum'),frac*100,v=>Math.round(v)+'%')}
-
-let units=[];
-function axisY(g,L,W,y,ticks,fmt){for(const t of ticks)g.push(`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="#141d2a"/><text x="${L-8}" y="${y(t)+4}" font-size="10.5" fill="#6d7a90" text-anchor="end">${fmt(t)}</text>`)}
-function drawPA(){const s=$('pa'),W=s.clientWidth||900,H=340,L=46,B=34,T=14;if(!units.length)return;const mx=Math.ceil(Math.max(...units.map(u=>Math.max(u.a,u.hi)))*1.05);
- const x=i=>L+10+i*(W-L-20)/Math.max(1,units.length-1),y=v=>H-B-v/mx*(H-B-T);const g=[];axisY(g,L,W,y,[...Array(mx+1).keys()],t=>t+'%');
- const bw=Math.max(3,Math.min(9,(W-L)/units.length*.5));
- units.forEach((u,i)=>{const t=esc(`#${i+1} ${u.label}`)+'<br>predicted '+u.p+'% (range '+u.lo+'–'+u.hi+')<br>actual <b style="color:'+(u.ok?'#5ef0ff':'#ffb547')+'">'+u.a+'%</b>';
-  g.push(`<g data-tip="${esc(t)}"><rect x="${x(i)-bw/2}" y="${y(u.hi)}" width="${bw}" height="${Math.max(2,y(u.lo)-y(u.hi))}" rx="${bw/2}" fill="#22324a"/><line x1="${x(i)}" x2="${x(i)}" y1="${y(u.a)}" y2="${y((u.lo+u.hi)/2)}" stroke="${u.ok?'transparent':'rgba(255,181,71,.35)'}" stroke-dasharray="2 2"/><circle cx="${x(i)}" cy="${y(u.a)}" r="${u.ok?4:4.5}" fill="${u.ok?'#5ef0ff':'#ffb547'}" ${u.ok?'filter="url(#pg)"':''}/><rect x="${x(i)-8}" y="${T}" width="16" height="${H-B-T}" fill="transparent"/></g>`)});
- g.push(`<text x="${L+10}" y="${H-12}" font-size="10.5" fill="#6d7a90">#1 oldest</text><text x="${W-10}" y="${H-12}" font-size="10.5" fill="#6d7a90" text-anchor="end">#${units.length} newest</text>`);
- s.innerHTML=`<defs><filter id="pg"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`+g.join('')}
-
-let B=[];
-function evo(id,key,fmt,dom,good){const s=$(id),W=s.clientWidth||500,H=240,L=44,Bt=30,T=16;const pts=B.map((b,i)=>({i,b,v:b.after[key]})).filter(p=>p.v!=null);if(pts.length<2){s.innerHTML='';return}
- const i0=pts[0].i,i1=B.length-1,x=i=>L+8+(i-i0)/(i1-i0||1)*(W-L-20),y=v=>H-Bt-(v-dom[0])/(dom[1]-dom[0])*(H-Bt-T);const g=[];
- axisY(g,L,W,y,dom[2],fmt);
- B.forEach((b,i)=>{if(i<i0||!b.milestone)return;g.push(`<g data-tip="${esc('<b style=color:#ffb547>'+esc(b.milestone)+'</b><br>'+ET(b.time))}"><line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H-Bt}" stroke="rgba(255,181,71,.45)" stroke-dasharray="3 3"/><circle cx="${x(i)}" cy="${T}" r="3.5" fill="#ffb547"/><rect x="${x(i)-6}" y="${T}" width="12" height="${H-Bt-T}" fill="transparent"/></g>`)});
- const d=pts.map((p,k)=>(k?'L':'M')+x(p.i)+' '+y(p.v)).join(' ');
- g.push(`<path d="${d} L${x(pts[pts.length-1].i)} ${H-Bt} L${x(pts[0].i)} ${H-Bt}Z" fill="url(#ag${id})" opacity=".5"/><path d="${d}" fill="none" stroke="${good}" stroke-width="2.2" filter="url(#lg${id})"/>`);
- pts.forEach(p=>g.push(`<circle cx="${x(p.i)}" cy="${y(p.v)}" r="3.4" fill="#04060a" stroke="${good}" stroke-width="1.6" data-tip="${esc(esc(p.b.label)+'<br>'+ET(p.b.time)+'<br><b>'+fmt(p.v)+'</b> after '+(p.b.after.logger||0)+' logged turns')}"/>`));
- const lp=pts[pts.length-1];g.push(`<text x="${x(lp.i)-6}" y="${y(lp.v)-10}" font-size="13" font-weight="600" fill="${good}" text-anchor="end">${fmt(lp.v)}</text>`);
- s.innerHTML=`<defs><linearGradient id="ag${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${good}" stop-opacity=".35"/><stop offset="1" stop-color="${good}" stop-opacity="0"/></linearGradient><filter id="lg${id}"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`+g.join('')}
-
-function renderLog(all){const list=[...B].reverse();const el=$('log');let shown=all?list.length:Math.min(8,list.length);
- el.innerHTML=list.slice(0,shown).map((b,k)=>{const idx=B.indexOf(b),p=idx>0?B[idx-1].after:null,a=b.after,ad=b.added;
-  const added=Object.entries(ad).filter(([,v])=>v).map(([k,v])=>`${v>0?'+':''}${v} ${({results:'calibration rows',tracker:'tracker turns',logger:'logger turns',weekly:'weekly ticks'})[k]}`).join(' · ');
-  const m=[];
-  if(a.units)m.push(`<span class="metric">in range <b>${Math.round(a.in_range*100)}%</b>${p&&p.units?dl((a.in_range-p.in_range)*100,'up',' pts',0):''}</span>`,`<span class="metric">avg miss <b>±${f2(a.mae)}</b>${p&&p.units?dl(a.mae-p.mae,'down'):''}</span>`,`<span class="metric">units <b>${a.units}</b>${p?dl(a.units-p.units,'up','',0):''}</span>`);
-  if(a.logger&&(b.kind==='logger'||b.milestone&&/Logger/.test(b.milestone))){m.push(`<span class="metric">logger turns <b>${a.logger}</b> in <b>${a.chats}</b> chats</span>`);
-   if(a.first_turn!=null)m.push(`<span class="metric">first turn (median) <b>${f2(a.first_turn)}</b>${p&&p.first_turn!=null?dl(a.first_turn-p.first_turn,'n'):''}</span>`);
-   if(a.followup!=null)m.push(`<span class="metric">follow-up (median) <b>${f2(a.followup)}</b>${p&&p.followup!=null?dl(a.followup-p.followup,'n'):''}</span>`);
-   if(a.five_per_w!=null)m.push(`<span class="metric">weekly rate <b>${f2(a.five_per_w)}</b>${p&&p.five_per_w!=null?dl(a.five_per_w-p.five_per_w,'n'):''}</span>`)}
-  const ms=!!b.milestone,label=ms?b.milestone:b.label.replace(/^Browser calibration: /,'').replace(/^logger: /i,'');
-  return`<div class="entry ${ms?'ms':b.kind}"><div class="when">${ET(b.time)}${b.commit?' · '+esc(b.commit):''}<span class="chip ${ms?'milestone':b.kind}">${ms?'new tool':b.kind}</span>${k===0&&!b.commit?'<span class="chip new">not yet pushed</span>':''}</div>
-   <h4>${esc(label)}</h4>${ms&&b.kind!=='milestone'?`<p class="said">${esc(b.label)}</p>`:''}${added?`<p class="said mono small">${esc(added)}</p>`:''}${m.length?`<div class="metrics">${m.join('')}</div>`:''}</div>`}).join('');
- const btn=$('morebtn');btn.hidden=all||list.length<=8;btn.textContent=`Show ${list.length-8} older batches`;btn.onclick=()=>renderLog(true)}
-
-let LG=[];
-// Learning forecaster, graded leave-one-out: each turn is hidden, then predicted from all the others (logger/usage-model.js).
-const TOL=.05;function looIn(rows,r){const M=window.UsageModel,e=M.predict({verbs:r.verbs,first:r.turn==='1',ctxK:+r.ctx_k},rows.filter(x=>x!==r));return +r.cost>=e.lo-TOL&&+r.cost<=e.hi+TOL}
-function looScore(rows){const M=window.UsageModel;if(!M)return NaN;const g=rows.filter(M.usable);return g.length?g.filter(r=>looIn(g,r)).length/g.length:NaN}
-function drawLogger(){if(!$('lsc'))return;const rows=LG.filter(r=>r.cost!==''&&r.reset==='0'&&!/^0\.1\.[01]$/.test(r.v)&&r.ctx_k!=='');const s=$('lsc'),W=s.clientWidth||500,H=280,L=40,Bt=34,T=12;if(!rows.length){s.innerHTML='';return}
- const xs=rows.map(r=>+r.ctx_k),ys=rows.map(r=>+r.cost),x0=Math.floor(Math.min(...xs)/10)*10-5,x1=Math.ceil(Math.max(...xs)/10)*10+5,ym=Math.max(.4,Math.ceil(Math.max(...ys)*5)/5+.2);
- const x=v=>L+(v-x0)/(x1-x0)*(W-L-12),y=v=>H-Bt-v/ym*(H-Bt-T);const g=[];axisY(g,L,W,y,[0,ym/2,ym].map(v=>+v.toFixed(1)),t=>t+'%');
- for(let v=Math.ceil(x0/10)*10;v<=x1;v+=10)g.push(`<text x="${x(v)}" y="${H-Bt+16}" font-size="10.5" fill="#6d7a90" text-anchor="middle">${v}k</text>`);
- g.push(`<text x="${(L+W)/2}" y="${H-4}" font-size="10.5" fill="#6d7a90" text-anchor="middle">chat size before the prompt (k tokens)</text>`);
- const seen={};rows.forEach(r=>{const k=r.ctx_k+'|'+r.cost;seen[k]=(seen[k]||0)+1;const j=(seen[k]-1)*5,first=r.turn==='1';
-  g.push(`<circle cx="${x(+r.ctx_k)+j}" cy="${y(+r.cost)}" r="5.5" fill="${first?'#ffb547':'#5dffb0'}" fill-opacity=".85" stroke="#04060a" data-tip="${esc(`chat ${esc(r.chat)} · turn ${esc(r.turn)}<br>${esc(r.ctx_k)}k context · ${esc(r.steps_est)} step(s) · ${esc(r.secs)} s<br>cost <b>${esc(r.cost)}%</b>`)}"/>`)});
- s.innerHTML=g.join('')}
-
-function weekly(W){const _wk=$('weekly')||{set innerHTML(v){}};const use=W.filter(r=>r.reset!=='1'&&r.turns!=='0'&&r.five_per_w!=='');const fu=use.reduce((a,r)=>a+ +r.five_used,0),wd=use.reduce((a,r)=>a+ +r.w_delta,0),rate=wd?fu/wd:NaN;
- _wk.innerHTML=`<div style="display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 16px"><div><div style="font:400 78px/1 var(--serif);color:var(--ok);text-shadow:0 0 30px rgba(93,255,176,.3)">${isFinite(rate)?rate.toFixed(1):'–'}<span style="font-size:28px;color:var(--dim)">×</span></div><div class="small dim">5h points per weekly point (pooled over ${use.length} tick${use.length===1?'':'s'})</div></div>
- <div style="flex:1;min-width:180px" class="small dim">${isFinite(rate)?`If this holds, a full week covers about <b style="color:var(--ink)">${rate.toFixed(1)} full 5-hour windows</b>. The weekly figure moves in 0.1-point steps, so a single tick is noisy and this rate will settle as more ticks come in.`:'Waiting for the first complete weekly tick.'}</div></div>
- <table><thead><tr><th>Time</th><th>Weekly</th><th>5h spent</th><th>Turns</th><th>Rate</th></tr></thead><tbody>${W.slice().reverse().map(r=>{const skip=r.reset==='1'||r.turns==='0';return`<tr style="${skip?'opacity:.45':''}"><td class="n">${esc(r.time)}</td><td class="n">${esc(r.w_from)}→${esc(r.w_to)}</td><td class="n">${esc(r.five_used)}</td><td class="n">${esc(r.turns)}</td><td class="n">${esc(r.five_per_w)}${skip?' <span class="small">(partial, skipped)</span>':''}</td></tr>`}).join('')}</tbody></table>`;return rate}
-
-function drawTypes(){const g={};units.forEach(u=>{(g[u.type]=g[u.type]||[]).push(u)});const rows=Object.entries(g).map(([t,v])=>({t,n:v.length,m:mean(v.map(u=>Math.abs(u.a-u.p))),r:v.filter(u=>u.ok).length/v.length})).sort((a,b)=>b.m-a.m);
- const mx=Math.max(...rows.map(r=>r.m));if($('types'))$('types').innerHTML=rows.map(r=>`<div class="trow"><span>${esc(NAMES[r.t]||r.t)} <span class="dim mono small">n=${r.n}</span></span><div class="b ${r.r<.6?'bad':''}" style="width:${Math.max(2,r.m/mx*100)}%"></div><span class="mono small dim">±${r.m.toFixed(2)} · ${Math.round(r.r*100)}% in</span></div>`).join('');return rows}
-
-const sum=a=>a.reduce((x,y)=>x+y,0);
-function findings(ctx){const F=[];const {rate,rows,types,lg,S,sIn,frac}=ctx;
- if(S&&S.length>=10){const fo=S.filter(r=>r.kind==='followup'),ro=S.filter(r=>r.kind==='repo_open'),foIn=fo.filter(r=>r.old_in==='1').length,mis=S.filter(r=>r.old_in!=='1'),up=mis.filter(r=>+r.actual>+r.old_hi).length,dn=mis.length-up,tp=Math.round(frac*100),sp=Math.round(sIn*100),cmp=sp>tp?'higher than':sp<tp?'lower than':'the same as';F.push({big:1,auto:1,stat:`${sp}<em>%</em>`,h:sp>tp?'On your everyday prompts, the forecast is already right more often':sp<tp?'On your everyday prompts, the forecast is right less often than in the set-up tests':'On your everyday prompts, the forecast does as well as in the tests',p:`Graded on ${S.length} real logged turns, using only what is known before the reply (first message or follow-up, chat size, keywords), ${sp}% of forecasts landed in range, ${cmp} the set-up test score (${tp}%, where the kind of task was known in advance). Follow-ups: ${foIn} of ${fo.length} right (${fo.length?Math.round(foIn/fo.length*100):0}%). Of the ${mis.length} misses, ${up} cost more than forecast (often turns that quietly used tools) and ${dn} cost less${ro.length?`; opening a chat with a repo costs about ${f2(med(ro.map(r=>+r.actual)))}%, while the forecaster still expects 0.6%`:''}.`})}
- const ok=lg.filter(r=>r.cost!==''&&r.reset==='0'),first=ok.filter(r=>r.turn==='1').map(r=>+r.cost),fol=ok.filter(r=>r.turn!=='1').map(r=>+r.cost);
- if(first.length&&fol.length)F.push({big:1,auto:1,stat:`${(med(first)/Math.max(.05,med(fol))).toFixed(1)}<em>×</em>`,h:'The first message in a chat costs several times as much as a typical reply after it',p:`Across ${ok.length} logged turns, a typical opening message cost ${f2(med(first))}% of the 5-hour limit, while a typical follow-up cost ${f2(med(fol))}% (medians, so one big build turn doesn't skew it). The likely reason is that the first turn loads the whole setup (system prompt and tools) fresh, and later turns reuse it from cache. In practice, keeping a short task in an open chat costs less than starting a new one.`});
- const st=ok.filter(r=>/^\d+$/.test(r.steps_est)),sx=st.map(r=>+r.steps_est),sy=st.map(r=>+r.cost);
- if(st.length>=10){const mx=mean(sx),my=mean(sy),vx=mean(sx.map(x=>(x-mx)**2)),slope=vx?mean(sx.map((x,i)=>(x-mx)*(sy[i]-my)))/vx:0,base=med(st.filter(r=>r.steps_est==='1').map(r=>+r.cost)),big=st.filter(r=>+r.steps_est>=5),sh=sum(big.map(r=>+r.cost))/Math.max(.01,sum(sy));
-  F.push({auto:1,stat:`+${slope.toFixed(2)}<em>%</em>`,h:'Every tool step adds to the bill',p:`Across ${st.length} logged turns, each extra tool step Claude took (a search, a file read, a command) added about ${slope.toFixed(2)}% of the 5-hour limit, while a typical reply with no tools cost ${f2(base)}%. The ${big.length} turns with 5 or more steps used ${Math.round(sh*100)}% of all the usage logged, which is why turns that quietly use tools are the ones forecasts miss.`})}
- const plain=ok.filter(r=>r.turn!=='1'&&r.steps_est==='1'),shortC=plain.filter(r=>+r.ctx_k<60).map(r=>+r.cost),longC=plain.filter(r=>+r.ctx_k>=100).map(r=>+r.cost);
- if(shortC.length>=3&&longC.length>=3){const ms=med(shortC),ml=med(longC);F.push({auto:1,stat:`${(ml/Math.max(.05,ms)).toFixed(1)}<em>×</em>`,h:ml>ms?'Long chats charge a tax on every reply':'Chat length barely changes a plain reply',p:`A plain follow-up with no tools cost ${f2(ml)}% in chats of 100k tokens or more (${longC.length} turns), against ${f2(ms)}% in chats under 60k (${shortC.length} turns), medians.${ml>ms?' The whole chat is re-read on every turn, so starting a fresh chat for a new task keeps each reply cheap.':''}`})}
- if(isFinite(rate))F.push({auto:1,stat:`${rate.toFixed(1)}<em>×</em>`,h:'An exchange rate between the two limits',p:`The weekly ticks so far show about ${rate.toFixed(1)} points of the 5-hour limit spent per 1 point of the weekly limit. That puts a full week at roughly ${rate.toFixed(1)} full 5-hour windows. The weekly figure moves in 0.1-point steps, so this firms up as more weeks are logged.`});
- const best=types.filter(t=>t.n>=5&&t.t!=='driver').sort((a,b)=>a.m-b.m)[0];if(best)F.push({auto:1,stat:`±${best.m.toFixed(2)}`,h:`Easiest to predict: ${(NAMES[best.t]||best.t).toLowerCase()}`,p:`Over ${best.n} measurements, predictions missed by ±${best.m.toFixed(2)} on average, with ${Math.round(best.r*100)}% inside their range. Everyday replies cost about the same every time.`});
- const worst=types.filter(t=>t.n>=3&&t.t!=='driver'&&(!best||t.t!==best.t)).sort((a,b)=>b.m-a.m)[0];if(worst)F.push({auto:1,stat:`±${worst.m.toFixed(2)}`,h:`Hardest to predict: ${(NAMES[worst.t]||worst.t).toLowerCase()}`,p:`Over ${worst.n} measurements, predictions missed by ±${worst.m.toFixed(2)} on average, with ${Math.round(worst.r*100)}% inside their range. These are the replies where the amount of work varies most from one request to the next, so their ranges stay wide.`});
- const rc=lg.filter(r=>r.turn==='1'&&r.verbs==='repo'&&r.cost!==''&&r.reset==='0'&&!/\bcut=1\b/.test(r.tags)&&!/^0\.1\.[01]$/.test(r.v)).map(r=>+r.cost);if(rc.length>=2){const lo=Math.min(...rc),hi=Math.max(...rc);F.push({auto:1,stat:`${lo}–${hi}<em>%</em>`,h:hi-lo<=.3?'The same request costs the same':'The same request can cost different amounts',p:`A "recall the repo" opening message came in at ${rc.join('%, ')}% across ${rc.length} separate chats.${hi-lo<=.3?' Costs this consistent are what make prediction possible at all.':' The spread comes from how much of the repo each chat chose to read.'}`})}
- F.splice(8);if(F.length===8)F[7].full=1;
- $('finds').innerHTML=F.map((f,i)=>`<article class="find ${f.big?'big':''}"${f.full?' style="grid-column:1/-1"':''}><span class="tag ${f.auto?'auto':''}">${f.auto?'live':'measured'}</span><div class="no">FINDING ${String(i+1).padStart(2,'0')}</div><div class="stat">${f.stat}</div><h3>${esc(f.h)}</h3><p>${esc(f.p)}</p></article>`).join('')}
-
-function predict(){const M=window.UsageModel;if(!M){$('out').textContent='The predictor did not load.';return}
- $('ctxv').textContent=$('ctx').value+'k';const fu=$('fu').checked,e=M.fromPrompt($('q').value,{followup:fu,ctxK:+$('ctx').value},LG),v=M.verbsOf($('q').value);
- const why=[`Read as <strong style="color:var(--ink)">${esc(M.NAMES[e.kind]||e.kind)}</strong>${v?' (matched: '+esc(v.split(' ').join(', '))+')':''}${fu?', a follow-up':', a first message'}.`,
-  e.n?`Blends the prior with ${e.n} of your own turns of this kind (they weigh ${Math.round(e.n/(e.n+M.K)*100)}%).`:`From the prior only: no turns of this kind logged yet.`];
- if(e.chat)why.push(`+${e.chat}% on the prior for a long chat (${$('ctx').value}k context).`);if(e.hi>10)why.push('<span style="color:var(--hot)">Over the 10% guard: warn before running.</span>');
- $('out').innerHTML=`<span class="small dim mono" style="letter-spacing:.12em">PREDICTED COST</span><b>${e.pct}%</b><div class="dim small mono">range ${e.lo}–${e.hi}% of the 5-hour limit</div><ul>${why.map(w=>`<li>${w}</li>`).join('')}</ul>`}
-function ukinds(){const M=window.UsageModel;if(!M)return;const u=LG.filter(M.usable);
- $('ukinds').innerHTML=M.KINDS.map(k=>{const own=u.filter(r=>M.rowKind(r)===k).map(r=>+r.cost),e=M.predict({kind:k,first:k!=='followup'&&k!=='read'},LG);return{k,own,e}}).sort((a,b)=>b.own.length-a.own.length).map(({k,own,e})=>`<tr><td>${esc(M.NAMES[k])}</td><td class="n">${own.length}</td><td class="n">${own.length?f2(med(own))+'%':'–'}</td><td class="n">${e.pct}%</td><td class="n">${e.lo}–${e.hi}%</td><td class="n">${Math.round(own.length/(own.length+M.K)*100)}%</td></tr>`).join('')}
-['q','fu','ctx'].forEach(id=>$(id).addEventListener('input',predict));predict();
-
-const get=f=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.text():'').catch(()=>'');
-Promise.all(['browser-calibration/results.csv','browser-calibration/tracker.csv','browser-calibration/logger.csv','browser-calibration/logger-weekly.csv','browser-calibration/batches.json','browser-calibration/logger-scored.csv'].map(get)).then(([res,trk,lgt,wk,bj,sc])=>{
- const S=csv(sc),sIn=S.length?S.filter(r=>r.old_in==='1').length/S.length:NaN;
- const R=csv(res),T=csv(trk);LG=csv(lgt);const W=csv(wk);try{B=JSON.parse(bj||'[]')}catch{B=[]}
- for(const r of R){const p=+r.predicted_pct,a=+r.actual_pct;if(!/^[0-9.]+$/.test(r.predicted_pct)||isNaN(a)||r.cat==='control')continue;const sp=Math.max(.15,.3*p);
-  units.push({label:r.piece+' '+(NAMES[r.cat]||r.cat),type:r.piece==='DRV'?'driver':r.cat,p,a,lo:+Math.max(0,p-sp).toFixed(2),hi:+(p+sp).toFixed(2),ok:a>=p-sp&&a<=p+sp})}
- for(const t of T){if(t.cost_pct===''||t.end_pct==='NA'||t.flag)continue;units.push({label:t.session+' turn '+t.turn,type:t.pred_type,p:+t.pred_pct,a:+t.cost_pct,lo:+t.pred_lo,hi:+t.pred_hi,ok:t.in_range==='y'})}
- if(!units.length){$('headline').textContent='No measurements found next to this page.';return}
- const okN=units.filter(u=>u.ok).length,frac=okN/units.length,mae=mean(units.map(u=>Math.abs(u.a-u.p))),lmae=mean(units.slice(-10).map(u=>Math.abs(u.a-u.p)));
- const last=B[B.length-1];
- $('stamp').textContent='Last batch '+(last?ET(last.time):'–')+' ET';
- $('kick').textContent=`Status report · ${B.length} batches · ${units.length+LG.length} measurements`;
- const MU=window.UsageModel,GR=MU?LG.filter(MU.usable):[],learn=looScore(LG),l20=GR.length>=20?GR.slice(-20).filter(r=>looIn(GR,r)).length/20:NaN;
- const okS=new Map(S.map(r=>[r.id+'#'+r.turn,r.old_in==='1']));
- B.forEach(b=>{const n=b.after&&b.after.logger;if(!n)return;const pre=LG.slice(0,n),g=MU?pre.filter(MU.usable):[];if(g.length<10)return;b.after.learn=looScore(pre);const f=pre.map(r=>okS.get(r.id+'#'+r.turn)).filter(v=>v!=null);if(f.length>=10)b.after.frozen=f.filter(Boolean).length/f.length});
- const real=S.length>=10,hf=real?sIn:frac;
- $('headline').innerHTML=real?`On real prompts, the forecast lands in range <span class="n">${Math.round(sIn*100)}%</span> of the time.`:`We can predict what a Claude prompt will cost, <span class="n">${Math.round(frac*100)}%</span> of the time.`;
- $('sub').innerHTML=real?`Before a prompt is sent, Duet predicts what share of Claude's 5-hour usage limit it will use. Graded on <b style="color:var(--ink)">${S.length}</b> everyday claude.ai turns, using only what is known before the reply. Learning from your own turns lifts that to <b style="color:var(--ink)">${isFinite(learn)?Math.round(learn*100)+'%':'–'}</b>. In set-up tests, where the kind of task was known in advance, it does better: <b style="color:var(--ink)">${Math.round(frac*100)}%</b> in range across ${units.length} predictions, missing by ±${mae.toFixed(2)}% on average.`:`Before a prompt is sent, Duet predicts what share of Claude's 5-hour usage limit it will use. Across <b style="color:var(--ink)">${units.length}</b> scored predictions, the average miss is <b style="color:var(--ink)">±${mae.toFixed(2)}%</b> of the limit.`;
- if(!real)$('glab').textContent='predictions in range';
- $('tscore').textContent=`: ${Math.round(frac*100)}% in range across ${units.length}, against ${isFinite(sIn)?Math.round(sIn*100)+'%':'–'} on real prompts`;
- gauge(hf);
- const pb=[...B].reverse().find((b,i,a)=>b.after.units&&b.after.units<units.length)?.after;
- const pct=v=>isFinite(v)?Math.round(v*100)+'<small>%</small>':'–';
- // Usage box live score: the estimate the box showed at send (v0.3.0+, the learning model), against what the turn cost.
- const BX=MU?LG.filter(r=>MU.usable(r)&&r.est_pct!==''&&!/^0\.[0-2]\./.test(r.v)):[],bIn=BX.filter(r=>+r.cost>=+r.est_lo-TOL&&+r.cost<=+r.est_hi+TOL).length;
- $('readouts').innerHTML=[[pct(learn),`real prompts in range with learning (${GR.length} turns, each graded unseen)`],[pct(sIn),`real prompts in range, frozen forecaster (${S.length} turns)`],[pct(l20),'with learning, last 20 turns'],[BX.length?pct(bIn/BX.length):'–',BX.length?`Usage box live, est vs actual (${bIn} of ${BX.length} turns, v0.3+)`:'Usage box live, est vs actual (v0.3+): no turns yet'],[pct(frac),`set-up tests in range (${units.length} tests, task kind known)`],[LG.length,'prompts logged at zero cost']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
- const lok=LG.filter(r=>r.cost!==''&&r.reset==='0'),first=lok.filter(r=>r.turn==='1').map(r=>+r.cost),fol=lok.filter(r=>r.turn!=='1').map(r=>+r.cost),steps=LG.filter(r=>/src=api/.test(r.tags));
- if($('lreadouts'))$('lreadouts').innerHTML=[[LG.length,`turns logged in ${new Set(LG.map(r=>r.chat)).size} chats`],[f2(med(first))+'<small>%</small>','typical first-turn cost (median)'],[f2(med(fol))+'<small>%</small>','typical follow-up cost (median)'],[steps.length,'turns with tool steps read from the conversation data'],[isFinite(sIn)?Math.round(sIn*100)+'<small>%</small>':'–',`real turns in range (${S.length} graded)`]].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
- const rate=weekly(W),types=drawTypes();
- findings({rate,types,lg:LG,S,sIn,frac});predict();ukinds();
-
- if($('trk'))$('trk').innerHTML=T.map(t=>`<tr><td class="n">${esc(t.session)}</td><td class="n">${esc(t.turn)}</td><td>${esc(NAMES[t.pred_type]||t.pred_type)}</td><td><span class="box">P ${esc(t.pred_pct)} · A ${t.cost_pct===''?'–':esc(t.cost_pct)}</span></td><td>${t.in_range==='y'?'<span style="color:var(--sig)">yes</span>':t.in_range==='n'?'<span style="color:var(--miss)">no</span>':'–'}</td><td class="n">${t.ctx_k?esc(t.ctx_k)+'k':'–'}</td><td class="small dim">${esc(t.notes)}</td></tr>`).join('');
- renderLog(false);
- const draw=()=>{drawPA();evo('evo1','learn',v=>Math.round(v*100)+'%',[0,1,[0,.25,.5,.75,1]],'#5ef0ff');evo('evo2','frozen',v=>Math.round(v*100)+'%',[0,1,[0,.25,.5,.75,1]],'#ffb547');drawLogger()};
- draw();let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(draw,120)}).observe($('pa'));
-});
+function gauge(v) {
+  const r = 84, c = 2 * Math.PI * r, f = v == null || !isFinite(v) ? 0 : v;
+  $('gsvg').innerHTML = `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#1b2532" stroke-width="10"/>
+   ${!f ? '' : `<circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--sig)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 100 100)" style="filter:drop-shadow(0 0 8px var(--glow))"/>`}`;
+  $('gnum').textContent = !isFinite(v) ? '–' : Math.round(v * 100) + '%';
 }
-</script></body></html>
+function svgWrap(el, h, inner) { el.innerHTML = `<svg width="100%" height="${h}" viewBox="0 0 ${el.clientWidth || 800} ${h}">${inner}</svg>`; }
+function chartPA(G) {
+  const el = $('pa');
+  if (!G.length) { el.innerHTML = '<div class="empty">No prompts measured yet.</div>'; return; }
+  const W = el.clientWidth || 800, H = 300, L = 44, R = 10, T = 10, B = 26;
+  const mx = Math.max(1, ...G.map(g => Math.max(+g.r.cost, g.e.hi))) * 1.08;
+  const y = v => T + (H - T - B) * (1 - v / mx), bw = (W - L - R) / G.length, x = i => L + bw * (i + .5);
+  let g = '';
+  const step = mx > 4 ? 1 : mx > 2 ? .5 : .25;
+  for (let t = 0; t <= mx; t += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="#141c27"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${+t.toFixed(2)}%</text>`;
+  G.forEach(({ r, e }, i) => {
+    const ok = inR(r, e), w = Math.max(2, Math.min(14, bw * .6));
+    g += `<rect x="${x(i) - w / 2}" y="${y(e.hi)}" width="${w}" height="${Math.max(2, y(e.lo) - y(e.hi))}" rx="2" fill="#2b3a4c"><title>${esc(NAME(e.kind))} · estimate ${e.pct}% (${e.lo}–${e.hi}%) · real ${r.cost}%</title></rect>`;
+    g += `<circle cx="${x(i)}" cy="${y(+r.cost)}" r="${Math.max(2.5, Math.min(5, bw * .3))}" fill="${ok ? 'var(--hit)' : 'var(--miss)'}"/>`;
+  });
+  g += `<text x="${L}" y="${H - 6}">oldest</text><text x="${W - R}" y="${H - 6}" text-anchor="end">newest</text>`;
+  svgWrap(el, H, g);
+}
+function lines(el, series, fmtY, yMin, yMax) {
+  const n = Math.max(...series.map(s => s.pts.length));
+  if (n < 2) { el.innerHTML = '<div class="empty">Needs a few more measured prompts.</div>'; return; }
+  const W = el.clientWidth || 500, H = 220, L = 44, R = 40, T = 10, B = 22;
+  const y = v => T + (H - T - B) * (1 - (v - yMin) / (yMax - yMin)), x = i => L + (W - L - R) * i / (n - 1);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = yMin + (yMax - yMin) * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#141c27"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmtY(v)}</text>`; }
+  for (const s of series) {
+    const off = n - s.pts.length;
+    g += `<polyline fill="none" stroke="${s.c}" stroke-width="2" points="${s.pts.map((v, i) => `${x(i + off)},${y(v)}`).join(' ')}"/>`;
+    const lv = s.pts[s.pts.length - 1]; g += `<text x="${W - R + 4}" y="${y(lv) + 4}" style="fill:${s.c}">${fmtY(lv)}</text>`;
+  }
+  g += `<text x="${L}" y="${H - 4}">first prompt</text><text x="${W - R}" y="${H - 4}" text-anchor="end">latest</text>`;
+  svgWrap(el, H, g);
+}
+function predict() {
+  const c = +$('ctx').value; $('ctxv').textContent = c < 40 ? 'short' : c < 100 ? 'medium' : c < 150 ? 'long' : 'very long';
+  const fu = $('fu').checked, e = M.fromPrompt($('q').value, { followup: fu, ctxK: c }, LG);
+  const why = [`Read as <strong style="color:var(--ink)">${esc(NAME(e.kind))}</strong>, ${fu ? 'a reply in an ongoing chat' : 'the first message of a new chat'}.`,
+    e.n ? `Learned from ${e.n} measured prompt${e.n > 1 ? 's' : ''} of this kind (they count for ${Math.round(e.n / (e.n + M.K) * 100)}% of the estimate).` : 'No prompts of this kind measured yet, so this is the typical starting cost.'];
+  if (e.chat) why.push(`Includes a little extra because long chats cost more per reply.`);
+  $('out').innerHTML = `<span class="small dim mono" style="letter-spacing:.12em">ESTIMATED COST</span><b>${e.pct}%</b><div class="rng">likely between ${e.lo}% and ${e.hi}% of the 5-hour limit</div><ul>${why.map(w => `<li>${w}</li>`).join('')}</ul>`;
+}
+function kinds() {
+  const u = LG.filter(M.usable);
+  $('ukinds').innerHTML = M.KINDS.map(k => { const own = u.filter(r => M.rowKind(r) === k).map(r => +r.cost), e = M.predict({ kind: k, first: true }, LG); return { k, own, e }; })
+    .sort((a, b) => b.own.length - a.own.length)
+    .map(({ k, own, e }) => `<tr><td>${esc(NAME(k))}</td><td class="n">${own.length}</td><td class="n">${own.length ? f2(med(own)) + '%' : '–'}</td><td class="n">${e.pct}%</td><td class="n">${e.lo}–${e.hi}%</td><td class="n">${Math.round(own.length / (own.length + M.K) * 100)}%</td></tr>`).join('');
+}
+function findings(G, learn, start) {
+  const F = [], u = LG.filter(M.usable);
+  if (G.length >= 10) F.push({ stat: `${Math.round(learn * 100)}%`, h: learn > start ? 'Learning from your prompts makes the estimates better' : 'Learning has not overtaken the starting estimates yet',
+    p: `Using what it has learned from measured prompts, ${Math.round(learn * 100)}% of prompts landed inside the estimate. Using only the typical starting costs, ${Math.round(start * 100)}% did. The more prompts it sees, the more the estimate fits how you use Claude.` });
+  const first = u.filter(r => r.turn === '1').map(r => +r.cost), fol = u.filter(r => r.turn !== '1').map(r => +r.cost);
+  if (first.length >= 3 && fol.length >= 3) F.push({ stat: `${(med(first) / Math.max(.05, med(fol))).toFixed(1)}×`, h: 'Starting a new chat costs more than replying in one',
+    p: `A chat's first message typically used ${f2(med(first))}% of the 5-hour limit, a later reply ${f2(med(fol))}%. The first message sets everything up from scratch; later replies reuse much of it. For a quick follow-up question, staying in the chat you have is cheaper.` });
+  const st = u.filter(r => /^\d+$/.test(r.steps_est));
+  if (st.length >= 10) { const sx = st.map(r => +r.steps_est), sy = st.map(r => +r.cost), mx = mean(sx), my = mean(sy), vx = mean(sx.map(x => (x - mx) ** 2)), slope = vx ? mean(sx.map((x, i) => (x - mx) * (sy[i] - my))) / vx : 0, big = st.filter(r => +r.steps_est >= 5), sh = sum(big.map(r => +r.cost)) / Math.max(.01, sum(sy));
+    F.push({ stat: `+${slope.toFixed(2)}%`, h: 'Every action Claude takes adds to the cost', p: `Each extra action Claude took during a reply (a web search, reading a file, running code) added about ${slope.toFixed(2)}% of the 5-hour limit. Replies with 5 or more actions were ${Math.round(big.length / st.length * 100)}% of prompts but used ${Math.round(sh * 100)}% of all the usage measured. Prompts that send Claude off to work are the expensive ones, and the hardest to estimate.` }); }
+  const plain = u.filter(r => r.turn !== '1' && String(r.steps_est) === '1'), sC = plain.filter(r => +r.ctx_k < 60).map(r => +r.cost), lC = plain.filter(r => +r.ctx_k >= 100).map(r => +r.cost);
+  if (sC.length >= 3 && lC.length >= 3) { const ms = med(sC), ml = med(lC); F.push({ stat: `${(ml / Math.max(.05, ms)).toFixed(1)}×`, h: ml > ms ? 'Long chats make every reply cost more' : 'Chat length barely changes a simple reply',
+    p: `A simple reply (no searches or tools) typically cost ${f2(ml)}% in a long chat and ${f2(ms)}% in a short one.${ml > ms ? ' Claude re-reads the whole conversation each time, so starting a fresh chat for a new topic keeps replies cheap.' : ''}` }); }
+  const wk = WK.filter(r => r.reset !== '1' && r.turns !== '0' && +r.w_delta > 0);
+  if (wk.length >= 5) { const rate = sum(wk.map(r => +r.five_used)) / sum(wk.map(r => +r.w_delta));
+    F.push({ stat: `${rate.toFixed(1)}×`, h: 'How the 5-hour and weekly limits compare', p: `Claude plans also have a weekly limit. Measured here, every 1% of the weekly limit took about ${rate.toFixed(1)}% of the 5-hour limit, so a week holds roughly ${rate.toFixed(1)} full 5-hour windows.` }); }
+  const ks = M.KINDS.map(k => ({ k, c: u.filter(r => M.rowKind(r) === k).map(r => +r.cost) })).filter(x => x.c.length >= 2).sort((a, b) => med(b.c) - med(a.c));
+  if (ks.length >= 2) { const top = ks[0], low = ks[ks.length - 1]; F.push({ stat: `${f2(med(top.c))}%`, h: `Most expensive kind so far: ${NAME(top.k).toLowerCase()}`, p: `Typical cost ${f2(med(top.c))}% across ${top.c.length} measured prompts, against ${f2(med(low.c))}% for ${NAME(low.k).toLowerCase()} (${low.c.length} prompts). Asking Claude to make or build something costs far more than asking it a question.` }); }
+  $('finds').innerHTML = F.map(f => `<article class="panel find"><div class="stat">${f.stat}</div><h3>${esc(f.h)}</h3><p>${esc(f.p)}</p></article>`).join('') || '<div class="empty">Needs more measured prompts.</div>';
+}
+function render() {
+  const U = LG.filter(M.usable);
+  const G = U.map(r => ({ r, e: loo(r) }));
+  const learn = G.length ? G.filter(g => inR(g.r, g.e)).length / G.length : NaN;
+  const start = U.length ? U.filter(r => inR(r, M.predict(fOf(r), []))).length / U.length : NaN;
+  const l20 = G.length >= 20 ? G.slice(-20).filter(g => inR(g.r, g.e)).length / 20 : NaN;
+  const BX = U.filter(r => r.est_pct !== '' && !/^0\.[0-2]\./.test(r.v)), bIn = BX.filter(r => +r.cost >= +r.est_lo - TOL && +r.cost <= +r.est_hi + TOL).length;
+  const first = U.filter(r => r.turn === '1').map(r => +r.cost), fol = U.filter(r => r.turn !== '1').map(r => +r.cost);
+  gauge(learn);
+  $('r1').innerHTML = pc(learn); $('r2').innerHTML = pc(l20);
+  $('r3').innerHTML = BX.length ? `${pc(bIn / BX.length)} <small>of ${BX.length}</small>` : '–'; if (!BX.length) $('r3').nextElementSibling.textContent = 'shown live in the box, then checked (none yet)';
+  $('r4').textContent = U.length; $('r5').innerHTML = isFinite(med(first)) ? f2(med(first)) + '<small>%</small>' : '–'; $('r6').innerHTML = isFinite(med(fol)) ? f2(med(fol)) + '<small>%</small>' : '–';
+  chartPA(G);
+  // running share, online; rolling last-20 learning vs starting
+  const idx = LG.map((r, i) => [r, i]).filter(([r]) => M.usable(r));
+  let hit = 0; const run = [], rl = [], rs = [], hl = [], hs = [];
+  idx.forEach(([r, i], k) => { const ok = inR(r, online(r, i)); hit += ok; run.push(hit / (k + 1)); hl.push(ok); hs.push(inR(r, M.predict(fOf(r), [])));
+    if (k >= 19) { rl.push(mean(hl.slice(-20))); rs.push(mean(hs.slice(-20))); } });
+  if (run.length >= 2) lines($('evo1'), [{ pts: run.slice(4), c: 'var(--sig)' }], v => Math.round(v * 100) + '%', 0, 1); else lines($('evo1'), [{ pts: [] }]);
+  lines($('evo2'), [{ pts: rs, c: 'var(--amber)' }, { pts: rl, c: 'var(--sig)' }], v => Math.round(v * 100) + '%', 0, 1);
+  findings(G, learn, start); kinds(); predict();
+}
+['q', 'fu', 'ctx'].forEach(id => $(id).addEventListener('input', predict));
+addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTimeout(render, 200); });
+Promise.all(['browser-calibration/logger.csv', 'browser-calibration/logger-weekly.csv'].map(f => fetch(f + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => ''))).then(([a, b]) => {
+  LG = a ? csv(a) : []; WK = b ? csv(b) : [];
+  const last = LG[LG.length - 1];
+  $('upd').textContent = LG.length ? `${LG.filter(M.usable).length} prompts measured · newest ${last.date}` : 'no prompts measured yet';
+  render();
+});
+</script>
+</body></html>
