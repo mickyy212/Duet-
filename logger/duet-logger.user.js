@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.6
+// @version      0.1.7
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -18,7 +18,7 @@
 
 (() => {
   'use strict';
-  const V = '0.1.6';
+  const V = '0.1.7';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -181,8 +181,10 @@
       const path = await convPath(); if (!path || !path.length) return null;
       const hs = path.map((m, i) => m.sender === 'human' ? i : -1).filter(i => i >= 0);
       if (!hs.length) return null;
-      const newest = path[hs[hs.length - 1]];
-      const pi = nextText != null && said(newest) === nextText.trim() ? hs[hs.length - 2] : hs[hs.length - 1];
+      // v0.1.7: the prompt that cut this turn may no longer be the newest (more quick sends after it): find it
+      // from the end, and this turn's prompt is the human message just before it.
+      let pi = hs[hs.length - 1];
+      if (nextText != null) for (let k = hs.length - 1; k > 0; k--) if (said(path[hs[k]]) === nextText.trim()) { pi = hs[k - 1]; break; }
       if (pi == null) return null;
       const reply = path.slice(pi + 1).find((m, k, a) => m.sender === 'assistant' && !a.slice(0, k).some(x => x.sender === 'human'));
       if (!reply) return null;
@@ -223,7 +225,7 @@
   // ---------- one turn ----------
   // v0.1.1: a send during a turn no longer gets dropped. It cuts the running turn short
   // (that turn takes its after-reading now and is tagged cut=1), then logs as its own turn.
-  let busy = false, lastAfter = null, cut = null, wasCut = false, nextText = null;
+  let busy = false, lastAfter = null, cut = null, wasCut = false, nextText = null, nextBeforeP = null;
   const wait = ms => new Promise(res => { const t = setTimeout(res, Math.max(0, ms)); cut = () => { clearTimeout(t); wasCut = true; res(); }; });
   // v0.1.6: sends made while a turn is still being logged queue up IN ORDER (v0.1.5 let two waiting sends run at
   // once and overwrite each other). Each send takes its before-reading at the moment it is sent, and a turn that
@@ -234,13 +236,13 @@
     const t0 = Date.now(), attach = lastAttach;
     if (!text.trim() && !attach) return;  // v0.1.4: a send with files and no text is still a turn
     const beforeP = reading();
-    if (busy) { if (nextText == null) nextText = text; wasCut = true; if (cut) cut(); }
-    queued.push(text);
+    if (busy) { if (nextText == null) { nextText = text; nextBeforeP = beforeP; } wasCut = true; if (cut) cut(); }
+    queued.push({ text, beforeP });
     chain = chain.then(() => runTurn(text, t0, attach, beforeP)).catch(e => { console.warn('[Duet] turn failed', e); busy = false; });
   }
   async function runTurn(text, t0, attach, beforeP) {
     queued.shift();
-    busy = true; cut = null; wasCut = queued.length > 0; nextText = wasCut ? queued[0] : null; paint(null, true);
+    busy = true; cut = null; wasCut = queued.length > 0; nextText = wasCut ? queued[0].text : null; nextBeforeP = wasCut ? queued[0].beforeP : null; paint(null, true);
     const n0 = replies().length;
     const chat = hash(chatId()), feats = features(text);
     const ctx = Math.round(START_CTX_K + chatChars() / 4000);
@@ -264,7 +266,7 @@
     const reads = [];
     for (const w of AFTER_WAITS) {
       if (!wasCut) await wait(w - (reads.length ? AFTER_WAITS[reads.length - 1] : 0));
-      reads.push(await reading());
+      reads.push(wasCut && nextBeforeP ? (await nextBeforeP) : await reading());  // v0.1.7: cut turn ends at the next send's before-reading, so costs don't overlap
       if (wasCut) break;  // cut short: one reading now, before the next prompt's cost lands
     }
     const after = reads[reads.length - 1], early = reads[0];
