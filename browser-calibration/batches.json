@@ -1,186 +1,16 @@
 [
  {
-  "commit": "907710c",
-  "time": "2026-12-12T02:54:02-05:00",
-  "label": "Logger v0.1.7: cut turn finds its own reply after several quick sends; no overlapping costs on cut turns",
+  "commit": "31ed412",
+  "time": "2026-12-12T03:40:29-05:00",
+  "label": "Import logger export 7 (8 rows), refit; weekly rate 6.08",
   "milestone": null,
-  "first_label": "Logger v0.1.7: cut turn finds its own reply after several quick sends; no overlapping costs on cut turns",
+  "first_label": "Import logger export 7 (8 rows), refit; weekly rate 6.08",
   "kind": "logger",
   "added": {
    "results": 113,
    "tracker": 6,
-   "logger": 46,
+   "logger": 67,
    "weekly": 6
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 46,
-   "chats": 5,
-   "clean": 31,
-   "first_turn": 0.7,
-   "followup": 0.1,
-   "ticks": 6,
-   "five_per_w": 5.687,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 46,
-    "weekly": 6
-   }
-  }
- },
- {
-  "commit": "430e596",
-  "time": "2026-12-12T02:57:08-05:00",
-  "label": "Import logger export 4 (8 rows), refit and batches",
-  "milestone": null,
-  "first_label": "Import logger export 4 (8 rows), refit and batches",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 8,
-   "weekly": 0
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 54,
-   "chats": 6,
-   "clean": 31,
-   "first_turn": 0.6,
-   "followup": 0.2,
-   "ticks": 6,
-   "five_per_w": 5.687,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 54,
-    "weekly": 6
-   }
-  }
- },
- {
-  "commit": "cfd3068",
-  "time": "2026-12-12T02:58:29-05:00",
-  "label": "Import logger export 5 (v0.1.7 test rows)",
-  "milestone": null,
-  "first_label": "Import logger export 5 (v0.1.7 test rows)",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 3,
-   "weekly": 0
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 57,
-   "chats": 6,
-   "clean": 32,
-   "first_turn": 0.6,
-   "followup": 0.2,
-   "ticks": 6,
-   "five_per_w": 5.687,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 57,
-    "weekly": 6
-   }
-  }
- },
- {
-  "commit": "2005a64",
-  "time": "2026-12-12T03:00:33-05:00",
-  "label": "Logger v0.1.8: cut turn matches its prompt pair, not an older identical prompt; import export 6",
-  "milestone": null,
-  "first_label": "Logger v0.1.8: cut turn matches its prompt pair, not an older identical prompt; import export 6",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 1,
-   "weekly": 0
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 58,
-   "chats": 6,
-   "clean": 33,
-   "first_turn": 0.6,
-   "followup": 0.2,
-   "ticks": 6,
-   "five_per_w": 5.687,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 58,
-    "weekly": 6
-   }
-  }
- },
- {
-  "commit": "ef15543",
-  "time": "2026-12-12T03:00:51-05:00",
-  "label": "import.js: dedupe logger rows by id+turn",
-  "milestone": null,
-  "first_label": "import.js: dedupe logger rows by id+turn",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 1,
-   "weekly": 0
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 59,
-   "chats": 6,
-   "clean": 34,
-   "first_turn": 0.6,
-   "followup": 0.2,
-   "ticks": 6,
-   "five_per_w": 5.687,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 59,
-    "weekly": 6
-   }
-  }
- },
- {
-  "commit": null,
-  "time": "2026-12-12T08:40:20.093Z",
-  "label": "logger export 7",
-  "milestone": null,
-  "first_label": "logger export 7",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 8,
-   "weekly": 0
   },
   "after": {
    "units": 45,
@@ -200,6 +30,40 @@
     "tracker": 6,
     "logger": 67,
     "weekly": 6
+   }
+  }
+ },
+ {
+  "commit": "e1401d1",
+  "time": "2026-12-12T04:19:25-05:00",
+  "label": "Import logger export 8 (6 turns) + weekly export (35 ticks); rescore",
+  "milestone": null,
+  "first_label": "Import logger export 8 (6 turns) + weekly export (35 ticks); rescore",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 6,
+   "weekly": 35
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 73,
+   "chats": 7,
+   "clean": 48,
+   "first_turn": 0.5,
+   "followup": 0.2,
+   "ticks": 41,
+   "five_per_w": 5.979,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 73,
+    "weekly": 41
    }
   }
  }
