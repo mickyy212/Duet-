@@ -75,3 +75,18 @@ console.log(`NEW numbers (leave-one-out): ${pc('new_in')}% in range, average mis
 console.log('fit:', JSON.stringify(full));
 for (const k of [...new Set(out.map(o => o.kind))]) { const s = out.filter(o => o.kind === k);
   console.log(`  ${k.padEnd(9)} n=${s.length}  old ${s.filter(o => o.old_in).length}/${s.length}  new ${s.filter(o => o.new_in).length}/${s.length}  actual ${s.map(o => o.actual).join(' ')}`); }
+
+// 5h → weekly rate over the longest stretch with no 5h reset (5h used ÷ weekly rise). Single weekly ticks are
+// 0.1-step noise; over a long stretch the rounding error is ±0.1 weekly point on the whole rise.
+{
+  const R = rows.filter(r => r.w_before !== '' && r.before !== '' && r.after !== '').sort((a, b) => a.id.localeCompare(b.id));
+  let best = null, s = 0;
+  for (let i = 1; i <= R.length; i++) {
+    const brk = i === R.length || r5(R[i]) < +R[i - 1].after - 5;  // a 5h reset drops the reading by far more than noise
+    if (brk) { const a = R[s], b = R[i - 1], f = +b.after - +a.before, w = +(b.w_after || b.w_before) - +a.w_before;
+      if (w >= 1 && (!best || w > best.w)) best = { f, w, from: `${a.date} ${a.time}`, to: `${b.date} ${b.time}` }; s = i; }
+  }
+  function r5(r) { return +r.before; }
+  if (best) console.log(`5h→weekly rate: ${(best.f / best.w).toFixed(2)} 5h pts per weekly pt (${(best.f / (best.w + 0.1)).toFixed(2)}–${(best.f / (best.w - 0.1)).toFixed(2)}), from 5h +${best.f.toFixed(1)} vs weekly +${best.w.toFixed(1)}, ${best.from} → ${best.to}`);
+  else console.log('5h→weekly rate: no stretch yet with weekly up 1+ point');
+}

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.2.0
+// @version      0.2.2
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,7 +20,7 @@
 
 (() => {
   'use strict';
-  const V = '0.2.0';
+  const V = '0.2.2';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -86,10 +86,16 @@
     if (!wk) { set('wk', { w: r.week, wresets: r.wresets, last5: r.pct, resets5: r.resets, five: 0, turns: 0, chats: [], since: r.t, other: 0 }); return; }
     // 5h spent since the last reading: a 5h reset counts the new window's usage from 0
     const fell = r.pct < wk.last5 - 0.05 || jumpBy(wk.resets5, r.resets, 30 * 60000);
-    wk.five += fell ? r.pct : Math.max(0, r.pct - wk.last5);
+    const add = fell ? r.pct : Math.max(0, r.pct - wk.last5);
+    wk.five += add;
+    // v0.2.2: one long span (since install or the last weekly reset) for the 5h→weekly rate. Single ticks are
+    // 0.1-step noise (ratios 1–12); over a span of several weekly points the rounding error shrinks to a few %.
+    const sp = get('wspan', null) || { w0: wk.w, five: 0 };
+    sp.five += add; set('wspan', sp);
     wk.last5 = r.pct; wk.resets5 = r.resets;
     if (Math.abs(r.week - wk.w) >= 0.01) {
       const wreset = r.week < wk.w - 0.05 || jumpBy(wk.wresets, r.wresets, 24 * 3600000) ? 1 : 0;
+      if (wreset) set('wspan', { w0: r.week, five: 0 });
       const d = new Date(r.t), delta = +(r.week - wk.w).toFixed(2);
       const row = {
         id: d.toISOString().slice(0, 19).replace(/[-:T]/g, ''), v: V, date: d.toISOString().slice(0, 10), time: d.toTimeString().slice(0, 5),
@@ -393,6 +399,16 @@
   let panel;
   let lastRow = null;
   const fmtP = x => `${(+x).toFixed(1)}%`;
+  // v0.2.2: a turn's weekly cost = its 5h cost ÷ (5h points per 1 weekly point). The rate comes from the long span
+  // in this browser once weekly has moved 1+ point (5h used ÷ weekly rise); before that, Duet's measured 6.1
+  // (2026-12-12: 5h +30.1 vs weekly +4.9 over 1h40m, 6.0–6.3 with the 0.1 rounding).
+  const W_RATE_DEFAULT = 6.1;
+  function wRate() {
+    const sp = get('wspan', null), wk = get('wk', null);
+    if (sp && wk && wk.w - sp.w0 >= 1 && sp.five > 0) return { r: sp.five / (wk.w - sp.w0), own: true, lo: sp.five / (wk.w - sp.w0 + 0.1), hi: sp.five / (wk.w - sp.w0 - 0.1) };
+    return { r: W_RATE_DEFAULT, own: false };
+  }
+  const fmtW = x => x >= 0.095 ? x.toFixed(1) : x >= 0.0095 ? x.toFixed(2) : x > 0 ? '<0.01' : '0';
   function paint(last, logging) {
     if (last) lastRow = last; else last = lastRow;
     if (!panel) {
@@ -411,7 +427,8 @@
       const inr = has && +last.cost >= +last.est_lo - TOL && +last.cost <= +last.est_hi + TOL;
       const tag = !has ? '' : /cut=1/.test(last.tags) ? '<span style="opacity:.6">cut</span>' : inr ? '<span style="color:#5dffb0">in range</span>' : '<span style="color:#ff6b5e">out of range</span>';
       const a = last.cost === '' ? (last.reset ? 'reset' : '?') : fmtP(last.cost);
-      line = `<div>last: <b>${a}</b>${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtP(last.est_pct)}` : ''} ${tag}</div>`;
+      const wc = last.cost !== '' && +last.cost >= 0 ? ` <span style="opacity:.6" title="${(() => { const w = wRate(); return w.own ? `rate ${w.r.toFixed(2)} (${w.lo.toFixed(2)}–${w.hi.toFixed(2)}) 5h pts per weekly pt, measured here` : 'rate 6.1 5h pts per weekly pt (Duet default until weekly rises 1 pt here)'; })()}">· ≈W +${fmtW(+last.cost / wRate().r)}%</span>` : '';
+      line = `<div>last: <b>${a}</b>${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtP(last.est_pct)}` : ''} ${tag}${wc}</div>`;
     }
     panel.innerHTML = `<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows</span>${w}${line}
       <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:nowrap">

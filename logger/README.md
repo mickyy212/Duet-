@@ -17,7 +17,7 @@ Usage before (at send) and after (3 s and 12 s after the reply ends; `late_delta
 
 ## Box and estimate (v0.2.0)
 
-The **Usage** box looks like the ETA box. While a turn logs it shows `est 0.2% (0.0%–0.6%, followup)`; after it, `last: 0.1% vs est 0.2%` in green (**in range**) or red (**out of range**, ±0.05 tolerance as in score.js; cut turns say `cut`). The estimate uses score.js's kinds and `browser-calibration/logger-fit.json` (re-read from the repo hourly). Each row keeps it: `est_pct`, `est_lo`, `est_hi`, `est_kind`.
+The **Usage** box looks like the ETA box. While a turn logs it shows `est 0.2% (0.0%–0.6%, followup)`; after it, `last: 0.1% vs est 0.2%` in green (**in range**) or red (**out of range**, ±0.05 tolerance as in score.js; cut turns say `cut`). The estimate uses score.js's kinds and `browser-calibration/logger-fit.json` (re-read from the repo hourly). Each row keeps it: `est_pct`, `est_lo`, `est_hi`, `est_kind`. From v0.2.1 the box also shows the turn's weekly cost, `≈W +0.02%` = cost ÷ the 5h-per-weekly-point rate (from one long span in this browser (5h used ÷ weekly rise, once weekly has risen 1 point; hover shows it and its range), else Duet's measured 6.1).
 
 ## Weekly track (v0.1.3)
 
