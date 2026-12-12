@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.2.2
+// @version      0.2.3
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,7 +20,7 @@
 
 (() => {
   'use strict';
-  const V = '0.2.2';
+  const V = '0.2.3';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -414,7 +414,7 @@
     if (!panel) {
       panel = document.createElement('div');
       // v0.2.0: same look as the ETA box (colours, font, size)
-      panel.style.cssText = 'position:fixed;right:10px;bottom:298px;z-index:99999;font:11px/1.35 system-ui;background:#101820;color:#e9eff8;border:1px solid #1a2433;border-radius:7px;padding:4px 7px;opacity:.9;max-width:280px';
+      panel.style.cssText = 'position:fixed;right:10px;bottom:106px;z-index:99999;font:11px/1.35 system-ui;background:#101820;color:#e9eff8;border:1px solid #1a2433;border-radius:7px;padding:4px 7px;opacity:.9;max-width:280px';
       document.body.appendChild(panel);
     }
     const n = rows().length, wk = get('wk', null);
