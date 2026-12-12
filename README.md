@@ -7,3 +7,4 @@ Usage measurements logged by Claude Duet (Goofy account) for Joey's Claude usage
 - meter/: automated meter for Claude Code (status-line readings, dashboard, predictor). meter/README.md has prediction method v3 and its measured accuracy
 - STAR-SOVEREIGN-REF.md: the only file a Star Sovereign worker chat reads — ETA mode and Tracker mode in brief. Those chats touch nothing else here unless asked.
 - index.html: GitHub Pages site — prediction accuracy, accuracy over time, tracker sessions (P · A), and a prompt predictor that runs meter/predict.js in the browser. Reads the CSVs live, so it updates with every push.
+- predictive-system-plan.md: the plan for a truly predictive system for everyday prompts (passive logger → cost model → work estimate → live badge), with targets and decisions. Live doc: https://claude.ai/artifact/CiX6g3yjbYbh5UAgMspteS (owner only).

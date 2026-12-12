@@ -15,6 +15,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - TRACKER END RULE (Joey, 2026-12-11 16:15): when a tracker chat ends (Tracker Off, a chat switch, or the last turn), log every turn's P and A plus a short reason for each gap (aim: narrow the gap reply by reply), and push it silently: push permission granted, no diff shown, no asking. Do it ONCE at the end only (not per turn) to save usage.
 
 ## RESUME HERE
+- PREDICTIVE SYSTEM PLAN (2026-12-12 00:00, newest): predictive-system-plan.md = the strategy for everyday-prompt prediction (target: 8 in 10 within ±0.15 pts or ±25%, 80% ranges that hold 75–85%). Key move: a passive userscript/extension logs every claude.ai prompt's before/after usage, chat size, pause, steps, reply length at zero usage, then a cost model (steps × context × cache) + nearest-prompt work estimate. NEXT: Joey answers the 4 decisions at the end of the plan, then Phase 1 (logger).
 - ACCURACY SITE + T01 LESSONS IN PREDICTOR (2026-12-11 23:45, newest): index.html at the repo root = GitHub Pages site (accuracy, rolling error over time, by-type error, tracker P·A table, live prompt predictor). It fetches browser-calibration/results.csv + tracker.csv, so pushing new rows updates it. Pages must be on (Settings → Pages → Deploy from branch: main, / (root)); the proxy can't check or turn it on. meter/predict.js: browserFromPrompt now takes {ctxK, tracker}: long-chat surcharge 0.004%/k above 40k on follow-ups, +0.2 for tracker readings; repoedit lowered (40 s trigger, ≈0.9%); a build verb + artifact/film drops repoedit. Backtest unchanged: 87/87, MAE 0.109, 45/46. Site headline at push: 45 units, 73% in range, avg error 0.49% (last 10: 0.89%, dragged by films). FOR CLAUDE CODE PC: copy meter/predict.js into %USERPROFILE%\duet-meter and restart.
 - TRACKER T01 ENDED (2026-12-11 23:30, newest; Tracker Off; Claude web chat, Opus 5.5). P vs A per turn (% of 5h), and why they differed:
   - T1 tracker on/setup: P 0.5 (short) · A 0.3 — overestimate. Setup was a few cheap tool calls (org lookup, one reading), with no long reply.
@@ -68,6 +69,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude web session] 2026-12-12 00:00 — added predictive-system-plan.md (strategy doc export, roadmap as a table) and README line. Files touched: predictive-system-plan.md, README.md, handoff.md.
 - [Claude web session] 2026-12-11 23:50 — site charts relabelled; accuracy over time now shown as blocks of 10 (correct % and average miss) with a trend sentence. Files touched: index.html.
 - [Claude web session] 2026-12-11 23:45 — GitHub Pages accuracy site (index.html) + T01 lessons in meter/predict.js. Files touched: index.html, meter/predict.js, README.md, handoff.md.
 - [Claude web session] 2026-12-11 23:30 — Tracker T01 ended: P/A per turn with reasons + predictor lessons in RESUME HERE; TRACKER END RULE added to STANDING RULES. Files touched: handoff.md, browser-calibration/tracker.csv.
