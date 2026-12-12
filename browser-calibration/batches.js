@@ -2,7 +2,8 @@
 // results.csv, tracker.csv, logger.csv or logger-weekly.csv, plus milestone commits), with a snapshot of
 // the accuracy figures after it, so the site can show what each batch changed.
 //   node browser-calibration/batches.js ["label for uncommitted rows"]
-// Run before each push that adds data. Uncommitted rows show as one extra entry with the given label.
+// After each data commit: run this, commit batches.json on its own, then push (batches.json is not a data file, so
+// that commit adds no entry). Uncommitted rows, if any, show as one extra entry with the given label.
 const { execSync } = require('child_process'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const FILES = { results: 'browser-calibration/results.csv', tracker: 'browser-calibration/tracker.csv',
