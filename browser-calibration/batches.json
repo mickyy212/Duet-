@@ -1,44 +1,10 @@
 [
  {
-  "commit": "564841e",
-  "time": "2026-12-10T16:17:29-05:00",
-  "label": "Add browser calibration workflow (one piece per chat)",
-  "milestone": "Browser calibration starts: one measured piece per chat",
-  "first_label": "Add browser calibration workflow (one piece per chat)",
-  "kind": "milestone",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 0,
-   "weekly": 0
-  },
-  "after": {
-   "units": 0,
-   "in_range": null,
-   "mae": null,
-   "mae10": null,
-   "tracker": 0,
-   "logger": 0,
-   "chats": 0,
-   "clean": 0,
-   "first_turn": null,
-   "followup": null,
-   "ticks": 0,
-   "five_per_w": null,
-   "rows": {
-    "results": 0,
-    "tracker": 0,
-    "logger": 0,
-    "weekly": 0
-   }
-  }
- },
- {
   "commit": "b7ef09f",
   "time": "2026-12-11T11:52:56-05:00",
-  "label": "24 measurement commits (B00 results … B08 results)",
+  "label": "Browser calibration: B08 results",
   "milestone": null,
-  "first_label": "Browser calibration: B00 results",
+  "first_label": "Browser calibration: B08 results",
   "kind": "calibration",
   "added": {
    "results": 16,
@@ -65,8 +31,7 @@
     "logger": 0,
     "weekly": 0
    }
-  },
-  "n": 24
+  }
  },
  {
   "commit": "ff95ccb",
