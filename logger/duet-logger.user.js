@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.5
+// @version      0.1.6
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -18,7 +18,7 @@
 
 (() => {
   'use strict';
-  const V = '0.1.5';
+  const V = '0.1.6';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -225,22 +225,33 @@
   // (that turn takes its after-reading now and is tagged cut=1), then logs as its own turn.
   let busy = false, lastAfter = null, cut = null, wasCut = false, nextText = null;
   const wait = ms => new Promise(res => { const t = setTimeout(res, Math.max(0, ms)); cut = () => { clearTimeout(t); wasCut = true; res(); }; });
-  async function onSend(text) {
+  // v0.1.6: sends made while a turn is still being logged queue up IN ORDER (v0.1.5 let two waiting sends run at
+  // once and overwrite each other). Each send takes its before-reading at the moment it is sent, and a turn that
+  // already has a later send waiting is cut at once; nextText = the FIRST send that came after it.
+  let chain = Promise.resolve();
+  const queued = [];
+  function onSend(text) {
     const t0 = Date.now(), attach = lastAttach;
     if (!text.trim() && !attach) return;  // v0.1.4: a send with files and no text is still a turn
-    if (busy) { nextText = text; wasCut = true; if (cut) cut(); while (busy) await sleep(50); }
-    busy = true; wasCut = false; cut = null; nextText = null; paint(null, true);
+    const beforeP = reading();
+    if (busy) { if (nextText == null) nextText = text; wasCut = true; if (cut) cut(); }
+    queued.push(text);
+    chain = chain.then(() => runTurn(text, t0, attach, beforeP)).catch(e => { console.warn('[Duet] turn failed', e); busy = false; });
+  }
+  async function runTurn(text, t0, attach, beforeP) {
+    queued.shift();
+    busy = true; cut = null; wasCut = queued.length > 0; nextText = wasCut ? queued[0] : null; paint(null, true);
     const n0 = replies().length;
     const chat = hash(chatId()), feats = features(text);
     const ctx = Math.round(START_CTX_K + chatChars() / 4000);
     const prev = state.lastSend[chat];
     const pause = prev ? (t0 - prev) / 60000 : '';
-    const before = await reading();
+    const before = await beforeP;
     const idleMoved = state.idle.some(x => t0 - x < 15 * 60000);  // usage moved while nothing was sent
     // wait for the reply: streaming starts, then ends and stays ended for 3 s
     let seen = false, quietSince = 0;
     const started = Date.now();
-    await new Promise(res => {
+    if (!wasCut) await new Promise(res => {
       const iv = setInterval(() => {
         const s = streaming();
         if (s) { seen = true; quietSince = 0; }

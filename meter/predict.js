@@ -224,7 +224,7 @@ function keywordCat(prompt) {
 // ---------- browser mode: claude.ai replies (precise-mode calibration, Opus 5.5 Medium) ----------
 // % of 5h per reply, fitted by browser-calibration/fit.js from results.csv. Refit and paste after new runs.
 // lo/hi = observed range ±0.05 (the 0.1% reading resolution). secs = rough reply time seen while measuring.
-const BROWSER_COSTS = {"short":{"label":"Short answer (1-3 sentences)","n":11,"pct":0.5,"lo":0.35,"hi":0.65,"sd":0.06},"followup":{"label":"Short follow-up in the same short chat","n":5,"pct":0.12,"lo":0.05,"hi":0.25,"sd":0.04},"driver":{"label":"One step of a driver session (~45-75k context)","n":22,"pct":0.21,"lo":0.05,"hi":0.35,"sd":0.05},"animation":{"label":"How/why answer with a ready-made animation","n":3,"pct":0.6,"lo":0.55,"hi":0.65,"sd":0},"code":{"label":"~120-line code reply","n":5,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.07},"long":{"label":"~600-word answer","n":3,"pct":0.57,"lo":0.45,"hi":0.75,"sd":0.12},"web":{"label":"Answer with 3 web searches","n":12,"pct":0.89,"lo":0.65,"hi":1.15,"sd":0.12},"artifact":{"label":"Small HTML artifact","n":8,"pct":1.37,"lo":1.05,"hi":1.95,"sd":0.25},"read":{"label":"Read 1 repo file + summary","n":3,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.1},"motion":{"label":"15-s animation (Motion type) incl. repo lookup","n":3,"pct":4.27,"lo":3.15,"hi":6.15,"sd":1.59},"recall":{"label":"Show my existing X, memory + past-chat search off (asks or reuses, no build)","n":3,"pct":0.87,"lo":0.65,"hi":1.25,"sd":0.29}};
+const BROWSER_COSTS = {"short":{"label":"Short answer (1-3 sentences)","n":11,"pct":0.5,"lo":0.35,"hi":0.65,"sd":0.06},"followup":{"label":"Follow-up in the same chat (refit on 30 logged real turns, 2026-12-12)","n":30,"pct":0.1,"lo":0,"hi":0.4,"sd":0.1},"driver":{"label":"One step of a driver session (~45-75k context)","n":22,"pct":0.21,"lo":0.05,"hi":0.35,"sd":0.05},"animation":{"label":"How/why answer with a ready-made animation","n":3,"pct":0.6,"lo":0.55,"hi":0.65,"sd":0},"code":{"label":"~120-line code reply","n":5,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.07},"long":{"label":"~600-word answer","n":3,"pct":0.57,"lo":0.45,"hi":0.75,"sd":0.12},"web":{"label":"Answer with 3 web searches","n":12,"pct":0.89,"lo":0.65,"hi":1.15,"sd":0.12},"artifact":{"label":"Small HTML artifact","n":8,"pct":1.37,"lo":1.05,"hi":1.95,"sd":0.25},"read":{"label":"Read 1 repo file + summary","n":3,"pct":0.6,"lo":0.45,"hi":0.75,"sd":0.1},"motion":{"label":"15-s animation (Motion type) incl. repo lookup","n":3,"pct":4.27,"lo":3.15,"hi":6.15,"sd":1.59},"recall":{"label":"Show my existing X, memory + past-chat search off (asks or reuses, no build)","n":3,"pct":0.87,"lo":0.65,"hi":1.25,"sd":0.29}};
 const BROWSER_SECS = { recall: 70, short: 15, followup: 10, animation: 25, long: 40, code: 40, web: 45, read: 40, artifact: 70, motion: 475, driver: 10, resume: 115, repoedit: 55, openbuild: 1515 };
 // browserEstimate({ type: 'web', units: 2, followups: 1, driverSteps: 3 })
 // units = fresh-chat replies of that type; followups = short follow-ups in the same chat;
@@ -259,7 +259,7 @@ const ABOUT = /\b(where (did )?we (leave|left) off|left off|status of|progress o
 const TYPE_ORDER = ['recall', 'openbuild', 'resume', 'motion', 'repoedit', 'artifact', 'web', 'code', 'read', 'long', 'animation'];
 // T01 lessons (2026-12-11): ctxK = chat context in k tokens (a follow-up in a long chat costs more than in a short one);
 // tracker = true adds the two usage readings each tracked turn takes (~0.2).
-const LONGCHAT = { from: 40, perK: 0.004 }, TRACKER_READS = 0.2;
+const LONGCHAT = { from: 40, perK: 0.001 }, TRACKER_READS = 0.2;   // 2026-12-12 logger refit: follow-ups at 100–135k still cost 0.1–0.2 (was 0.004/k from one T01 turn incl. readings)
 function browserFromPrompt(prompt = '', { followup = false, ctxK = 0, tracker = false } = {}) {
   const hits = [];
   prompt = prompt.replace(/\bno (artifacts?|tools?|code|web|search\w*|files?)\b/gi, '');               // "no artifact, no tools" is not a trigger
@@ -286,7 +286,7 @@ function browserFromPrompt(prompt = '', { followup = false, ctxK = 0, tracker = 
   const chat = followup && ctxK > LONGCHAT.from ? LONGCHAT.perK * (ctxK - LONGCHAT.from) : 0;   // long-chat surcharge (T01 turn 3: 0.4 at ~75k vs 0.12)
   const pct0 = pct; pct += chat + (tracker ? TRACKER_READS : 0);
   const spread = measured ? Math.max(0.15, c.hi - c.pct, c.pct - c.lo) : Math.max(0.15, 0.4 * pct);   // few runs → ±40%
-  return { mode: 'browser', from: 'prompt', type, triggers: hits, secs, chat: +chat.toFixed(2), reads: tracker ? TRACKER_READS : 0, pct: +pct.toFixed(2), lo: +Math.max(0.05, pct - spread).toFixed(2), hi: +(pct + spread).toFixed(2) };
+  return { mode: 'browser', from: 'prompt', type, triggers: hits, secs, chat: +chat.toFixed(2), reads: tracker ? TRACKER_READS : 0, pct: +pct.toFixed(2), lo: +Math.max(type === 'followup' ? 0 : 0.05, pct - spread).toFixed(2), hi: +(pct + spread).toFixed(2) };
 }
 
 const api = { browserFromPrompt, BROWSER_TIME, buildModel, estimate, category, CATS, FALLBACK_K, promptIndex, guessFromPrompt, keywordCat, browserEstimate, BROWSER_COSTS };
