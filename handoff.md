@@ -72,6 +72,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude web session] 2026-12-12 00:16 — logger v0.1.1: a send during a turn cuts it short (cut=1) instead of being dropped; panel shows logging state. Files touched: logger/duet-logger.user.js, logger/README.md, handoff.md.
 - [Claude web session] 2026-12-12 ~00:20 — plan decisions recorded; Phase 1 logger built (userscript + importer with free-text check + README). Files touched: predictive-system-plan.md, logger/duet-logger.user.js, logger/import.js, logger/README.md, handoff.md.
 - [Claude web session] 2026-12-12 00:02 — TEST CHAT RENAME RULE added (rename test chats to `delete` after measuring). Files touched: handoff.md, CLAUDE.md, browser-calibration/WORKFLOW.md.
 - [Claude web session] 2026-12-12 00:00 — added predictive-system-plan.md (strategy doc export, roadmap as a table) and README line. Files touched: predictive-system-plan.md, README.md, handoff.md.
