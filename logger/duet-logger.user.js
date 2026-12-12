@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.3
+// @version      0.1.4
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -18,7 +18,7 @@
 
 (() => {
   'use strict';
-  const V = '0.1.3';
+  const V = '0.1.4';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -146,6 +146,42 @@
   // ---------- conversation data (v0.1.2): real context size and tool steps ----------
   // The page hides tool outputs, so page text badly undercounts context (v0.1.0/0.1.1 read a flat 38k)
   // and tool rows aren't plain text lines (steps_est read 1). claude.ai's own conversation data has both.
+  // v0.1.4: a turn cut short by a quick next send finds its own reply in the data: its prompt is the newest
+  // human message, or the one before it once the next prompt (nextText) has landed. A reply still
+  // streaming gives the steps so far (tag part=1).
+  async function convPath() {
+    const id = chatId(); if (id === 'new') return null;
+    const o = await getOrg();
+    const r = await fetch(`/api/organizations/${o}/chat_conversations/${id}?tree=True&rendering_mode=messages&render_all_tools=true`, { credentials: 'include' });
+    if (!r.ok) return null;
+    const j = await r.json(), msgs = j.chat_messages || [];
+    let path = msgs;
+    const by = new Map(msgs.map(m => [m.uuid, m]));
+    if (j.current_leaf_message_uuid && by.has(j.current_leaf_message_uuid)) {
+      path = []; let m = by.get(j.current_leaf_message_uuid), guard = 0;
+      while (m && guard++ < 5000) { path.unshift(m); m = by.get(m.parent_message_uuid); }
+    }
+    return path;
+  }
+  const said = m => (Array.isArray(m.content) ? m.content.filter(b => b && b.type === 'text').map(b => b.text || '').join('') : (m.text || '')).trim();
+  async function convStatsCut(nextText) {
+    try {
+      const path = await convPath(); if (!path || !path.length) return null;
+      const hs = path.map((m, i) => m.sender === 'human' ? i : -1).filter(i => i >= 0);
+      if (!hs.length) return null;
+      const newest = path[hs[hs.length - 1]];
+      const pi = nextText != null && said(newest) === nextText.trim() ? hs[hs.length - 2] : hs[hs.length - 1];
+      if (pi == null) return null;
+      const reply = path.slice(pi + 1).find((m, k, a) => m.sender === 'assistant' && !a.slice(0, k).some(x => x.sender === 'human'));
+      if (!reply) return null;
+      const size = m => JSON.stringify(m.content ?? m.text ?? '').length + (m.attachments ? JSON.stringify(m.attachments).length : 0);
+      const blocks = Array.isArray(reply.content) ? reply.content : [];
+      const steps = blocks.filter(b => b && b.type === 'tool_use').length + 1;
+      const text = blocks.filter(b => b && b.type === 'text').reduce((n, b) => n + (b.text || '').length, 0) || (reply.text || '').length;
+      const priorChars = path.slice(0, pi).reduce((n, m) => n + size(m), 0);
+      return { ctx: Math.round(START_CTX_K + priorChars / 4000), steps, chars: text };
+    } catch { return null; }
+  }
   async function convStats() {
     try {
       const id = chatId(); if (id === 'new') return null;
@@ -175,13 +211,13 @@
   // ---------- one turn ----------
   // v0.1.1: a send during a turn no longer gets dropped. It cuts the running turn short
   // (that turn takes its after-reading now and is tagged cut=1), then logs as its own turn.
-  let busy = false, lastAfter = null, cut = null, wasCut = false;
+  let busy = false, lastAfter = null, cut = null, wasCut = false, nextText = null;
   const wait = ms => new Promise(res => { const t = setTimeout(res, Math.max(0, ms)); cut = () => { clearTimeout(t); wasCut = true; res(); }; });
   async function onSend(text) {
-    if (!text.trim()) return;
     const t0 = Date.now(), attach = lastAttach;
-    if (busy) { wasCut = true; if (cut) cut(); while (busy) await sleep(50); }
-    busy = true; wasCut = false; cut = null; paint(null, true);
+    if (!text.trim() && !attach) return;  // v0.1.4: a send with files and no text is still a turn
+    if (busy) { nextText = text; wasCut = true; if (cut) cut(); while (busy) await sleep(50); }
+    busy = true; wasCut = false; cut = null; nextText = null; paint(null, true);
     const n0 = replies().length;
     const chat = hash(chatId()), feats = features(text);
     const ctx = Math.round(START_CTX_K + chatChars() / 4000);
@@ -210,7 +246,8 @@
     }
     const after = reads[reads.length - 1], early = reads[0];
     const rs = wasCut ? replyStatsAt(n0) : replyStats();
-    const cs = wasCut ? null : await convStats();  // a cut turn's reply may still be streaming
+    // v0.1.4: a cut turn reads its own reply by position (h0) after a short pause, instead of falling back to the page
+    const cs = wasCut ? (await sleep(1500), await convStatsCut(nextText)) : await convStats();
     const src = cs ? 'api' : 'dom';
     if (chatId() !== 'new') { /* a new chat gets its id once sent */ }
     const chatNow = hash(chatId());
@@ -232,7 +269,7 @@
       late_delta: early && after ? +(after.pct - early.pct).toFixed(2) : '',
       secs, steps_est: cs ? cs.steps : rs.steps, reply_chars: cs ? cs.chars : rs.chars, artifact: rs.artifact, attachments: attach,
       ...feats, other_usage: idleMoved ? 1 : 0, reset,
-      tags: [get('tags', ''), wasCut ? 'cut=1' : '', `src=${src}`].filter(Boolean).join(';'),
+      tags: [get('tags', ''), wasCut ? 'cut=1' : '', wasCut && cs ? 'part=1' : '', !text.trim() ? 'files_only=1' : '', `src=${src}`].filter(Boolean).join(';'),
       w_before: before && before.week != null ? before.week : '', w_after: after && after.week != null ? after.week : '',
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',

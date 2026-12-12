@@ -30,6 +30,7 @@ const LCOLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'pau
   'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost'];
 const lcsv = t => (t || '').trim().split(/\r?\n/).slice(1).filter(Boolean).map(l => { const v = l.split(','); return Object.fromEntries(LCOLS.map((k, i) => [k, v[i] ?? ''])); });
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const r2 = x => x == null || !isFinite(x) ? null : +x.toFixed(3);
 
 function units(res, trk) {
@@ -57,7 +58,7 @@ function snap(d) {
     mae: r2(mean(u.map(x => Math.abs(x.a - x.p)))), mae10: r2(mean(last.map(x => Math.abs(x.a - x.p)))),
     tracker: csv(d.tracker).filter(t => t.cost_pct !== '').length,
     logger: L.length, chats: new Set(L.map(r => r.chat)).size, clean: clean.length,
-    first_turn: r2(mean(first)), followup: r2(mean(fol)), ctx_per10k: r2(slope),
+    first_turn: r2(med(first)), followup: r2(med(fol)),  // medians: one big build turn shouldn't swing them ctx_per10k: r2(slope),
     ticks: W.length, five_per_w: wd > 0 ? r2(wu.reduce((a, r) => a + +r.five_used, 0) / wd) : null,
     rows: { results: csv(d.results).length, tracker: csv(d.tracker).length, logger: L.length, weekly: W.length } };
 }
