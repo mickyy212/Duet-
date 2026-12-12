@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duet: usage prediction accuracy</title>
+<meta name="description" content="How well Duet predicts Claude usage before a prompt is sent: accuracy, accuracy over time, tracker sessions and a prompt predictor.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e7eeee);--dim:light-dark(#5c6470,#94a3a6);--acc:light-dark(#0b5d63,#4fb3ba);--rule:light-dark(#e2e5e8,#24343a);--soft:light-dark(#f3f7f7,#13201f);--bad:light-dark(#b4441c,#e88a63)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+h1,h2{font-family:'Libre Caslon Text',Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.5vw,48px);max-width:22ch}h2{font-size:24px;margin:44px 0 6px}
+.dim{color:var(--dim)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;margin-top:18px;border-top:2px solid var(--ink);padding-top:16px}
+.figs div{border-bottom:1px solid var(--rule);padding:10px 0}.figs b{display:block;font:400 34px/1 'Libre Caslon Text',serif;color:var(--acc)}
+svg{display:block;width:100%}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+</style>
+<p class="dim small" id="kicker">Duet · measured on claude.ai · % of the 5-hour limit</p>
+<h1 id="headline">Loading the measurements…</h1>
+<div class="top">
+ <div><p class="small dim" style="margin:0 0 6px">Predicted vs actual cost of every measured unit, in the order measured. Teal = inside the predicted range, rust = outside.</p><svg id="pa" height="300"></svg></div>
+ <div class="figs" id="figs"></div>
+</div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) 7em;gap:10px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid var(--rule)}
+.row i{display:block;height:10px;background:var(--acc);border-radius:2px}.row i.bad{background:var(--bad)}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+</style>
+<h2>Accuracy over time</h2>
+<p class="dim small">Rolling average error of the last 8 measured units, and the share inside the predicted range. Falling error = the predictor is learning.</p>
+<div class="two"><svg id="roll" height="220"></svg><div id="types"></div></div>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule)}th{font-weight:600;color:var(--dim)}
+td.n{font-variant-numeric:tabular-nums}.box{font:600 13px Inter;background:var(--soft);border-radius:4px;padding:2px 6px;white-space:nowrap}
+.scroll{overflow-x:auto}
+</style>
+<h2>Tracker sessions</h2>
+<p class="dim small">Real prompts in real chats: one reading before each turn and one after. Prompt text is never stored.</p>
+<div class="scroll"><table><thead><tr><th>Session</th><th>Turn</th><th>Predicted type</th><th>Box</th><th>In range</th><th>Context</th><th>What happened</th></tr></thead><tbody id="trk"></tbody></table></div>
+
+<style>
+.pred{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;background:var(--soft);padding:20px;border-radius:6px;margin-top:10px}
+textarea{width:100%;min-height:96px;font:16px Inter;padding:10px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)}
+textarea:focus,input:focus{outline:2px solid var(--acc)}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;font-size:14px;align-items:center}
+.opts label{display:flex;gap:6px;align-items:center;min-height:44px}input[type=range]{width:140px}
+.out b{font:400 46px/1 'Libre Caslon Text',serif;color:var(--acc)}
+.out ul{padding-left:18px;font-size:14px}
+@media(max-width:760px){.pred{grid-template-columns:1fr}}
+</style>
+<h2>Predict a prompt</h2>
+<p class="dim small">Uses the same predictor as the repo (<code>meter/predict.js</code>), with the lessons learned so far applied.</p>
+<div class="pred">
+ <div><textarea id="q" placeholder="Type a prompt, e.g. Rebuild the soundtrack artifact">Rebuild the soundtrack artifact</textarea>
+  <div class="opts"><label><input type="checkbox" id="fu"> Follow-up in an existing chat</label>
+   <label>Chat context <input type="range" id="ctx" min="0" max="200" step="5" value="0"> <span id="ctxv">0k</span></label>
+   <label><input type="checkbox" id="tk"> Tracker on (+2 readings)</label></div></div>
+ <div class="out" id="out"></div>
+</div>
+
+<h2>Lessons so far</h2>
+<ul id="lessons" class="small"></ul>
+<p class="dim small">Data: <a href="browser-calibration/results.csv">results.csv</a> · <a href="browser-calibration/tracker.csv">tracker.csv</a> · <a href="handoff.md">handoff.md</a>. Range for calibration units = the predictor's ±max(0.15, 30%) band.</p>
+</main>
+<script src="meter/predict.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const csv=t=>{const L=t.trim().split('\n'),h=L[0].split(',');return L.slice(1).map(l=>{const v=l.split(',');return Object.fromEntries(h.map((k,i)=>[k,v[i]??'']))})};
+const NAMES={short:'Short answer',followup:'Follow-up',driver:'Driver step',animation:'How/why',code:'Code reply',long:'Long answer',web:'Web search',artifact:'Artifact',read:'Repo read',motion:'Film',recall:'Recall',repoedit:'Repo edit',edit:'Film',chat:'Chat reply'};
+const LESSONS=[
+ 'Replies late in a long chat cost more: at about 75k tokens of context a follow-up cost 0.4%, not 0.12%. The predictor now adds about 0.004% per 1k tokens above 40k.',
+ 'A small repo edit and push costs about 0.7%, not 2.1%. The repo-edit estimate was lowered to about 0.9%.',
+ 'A build verb wins: "rebuild … artifact … push" is an artifact build, not a repo edit.',
+ 'With Tracker on, each turn takes two usage readings (about 0.2% together), so A runs about 0.2 above the bare work.',
+ 'Films (Motion) vary most: 3.2–6.1%. Work done in the shell, such as generating audio, costs nothing; writing the reply and taking steps is what counts.'];
+$('lessons').innerHTML=LESSONS.map(l=>`<li>${esc(l)}</li>`).join('');
+let units=[];
+function svgW(s){return s.clientWidth||600}
+function drawPA(){const s=$('pa'),W=svgW(s),H=300,p=30;if(!units.length)return;const mx=Math.max(...units.map(u=>Math.max(u.a,u.hi)))*1.08;
+ const x=i=>p+i*(W-p-8)/Math.max(1,units.length-1),y=v=>H-22-v/mx*(H-34);let g='';
+ for(const t of [0,1,2,4,6].filter(t=>t<mx))g+=`<line x1="${p}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="0" y="${y(t)+4}" font-size="11" fill="var(--dim)">${t}%</text>`;
+ units.forEach((u,i)=>{g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${y(u.lo)}" y2="${y(u.hi)}" stroke="var(--rule)" stroke-width="3"/><circle cx="${x(i)}" cy="${y(u.a)}" r="3.5" fill="${u.ok?'var(--acc)':'var(--bad)'}"><title>${esc(u.label)}: P ${u.p} · A ${u.a}</title></circle>`});
+ g+=`<text x="${p}" y="${H-4}" font-size="11" fill="var(--dim)">first unit</text><text x="${W}" y="${H-4}" font-size="11" fill="var(--dim)" text-anchor="end">latest</text><text x="${W}" y="12" font-size="11" fill="var(--dim)" text-anchor="end">grey bar = predicted range · dot = actual</text>`;s.innerHTML=g}
+function drawRoll(){const s=$('roll'),W=svgW(s),H=220,p=30,k=8;if(units.length<k)return;const pts=[];
+ for(let i=k-1;i<units.length;i++){const w=units.slice(i-k+1,i+1);pts.push({m:w.reduce((a,u)=>a+Math.abs(u.a-u.p),0)/k,r:w.filter(u=>u.ok).length/k})}
+ const mx=Math.max(...pts.map(q=>q.m))*1.1,x=i=>p+i*(W-p-8)/Math.max(1,pts.length-1),y=v=>H-22-v/mx*(H-34),yr=v=>H-22-v*(H-34);
+ let g=`<text x="0" y="12" font-size="11" fill="var(--dim)">avg error (%)</text><text x="${W}" y="12" font-size="11" fill="var(--bad)" text-anchor="end">in range (share)</text>`;
+ for(const t of [0,mx/2].map(v=>+v.toFixed(2)))g+=`<line x1="${p}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="0" y="${y(t)+4}" font-size="11" fill="var(--dim)">${t}</text>`;
+ g+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${pts.map((q,i)=>x(i)+','+y(q.m)).join(' ')}"/><polyline fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="4 3" points="${pts.map((q,i)=>x(i)+','+yr(q.r)).join(' ')}"/>`;s.innerHTML=g}
+function drawTypes(){const g={};units.forEach(u=>{(g[u.type]=g[u.type]||[]).push(u)});const rows=Object.entries(g).map(([t,v])=>({t,n:v.length,m:v.reduce((a,u)=>a+Math.abs(u.a-u.p),0)/v.length,r:v.filter(u=>u.ok).length/v.length})).sort((a,b)=>b.n-a.n);
+ const mx=Math.max(...rows.map(r=>r.m));$('types').innerHTML='<p class="small dim" style="margin:0 0 6px">Average error by reply type (bar), with share in range</p>'+rows.map(r=>`<div class="row"><span>${esc(NAMES[r.t]||r.t)} <span class="dim">n=${r.n}</span></span><i class="${r.r<.6?'bad':''}" style="width:${Math.max(3,r.m/mx*100)}%"></i><span class="dim">±${r.m.toFixed(2)} · ${Math.round(r.r*100)}%</span></div>`).join('')}
+function predict(){const P=window.DuetPredict;if(!P){$('out').textContent='Predictor did not load.';return}
+ $('ctxv').textContent=$('ctx').value+'k';const e=P.browserFromPrompt($('q').value,{followup:$('fu').checked,ctxK:+$('ctx').value,tracker:$('tk').checked});
+ const why=[`Read as <b style="font:600 14px Inter;color:inherit">${esc(NAMES[e.type]||e.type)}</b>${e.triggers.length?' (matched: '+esc(e.triggers.join(', '))+')':''}.`,`About ${e.secs} s of work expected.`];
+ if(e.chat)why.push(`+${e.chat}% for a long chat (${$('ctx').value}k context).`);if(e.reads)why.push(`+${e.reads}% for the two tracker readings.`);if(e.hi>10)why.push('Over the 10% guard: warn before running.');
+ $('out').innerHTML=`<span class="small dim">Predicted cost</span><br><b>${e.pct}%</b><div class="dim small">range ${e.lo}–${e.hi}% of the 5-hour limit</div><ul>${why.map(w=>`<li>${w}</li>`).join('')}</ul>`}
+['q','fu','ctx','tk'].forEach(id=>$(id).addEventListener('input',predict));predict();
+Promise.all(['browser-calibration/results.csv','browser-calibration/tracker.csv'].map(f=>fetch(f).then(r=>r.ok?r.text():'').catch(()=>''))).then(([res,trk])=>{
+ const R=res?csv(res):[],T=trk?csv(trk):[];
+ for(const r of R){const p=+r.predicted_pct,a=+r.actual_pct;if(!/^[0-9.]+$/.test(r.predicted_pct)||isNaN(a)||r.cat==='control')continue;const sp=Math.max(.15,.3*p);
+  units.push({label:r.piece+' '+(NAMES[r.cat]||r.cat),type:r.piece==='DRV'?'driver':r.cat,p,a,lo:+Math.max(0,p-sp).toFixed(2),hi:+(p+sp).toFixed(2),ok:a>=p-sp&&a<=p+sp})}
+ for(const t of T){if(t.cost_pct===''||t.end_pct==='NA'||t.flag)continue;const p=+t.pred_pct,a=+t.cost_pct;units.push({label:t.session+' turn '+t.turn,type:t.pred_type,p,a,lo:+t.pred_lo,hi:+t.pred_hi,ok:t.in_range==='y'})}
+ if(!units.length){$('headline').textContent='No measurements found next to this page.';return}
+ const ok=units.filter(u=>u.ok).length,mae=units.reduce((a,u)=>a+Math.abs(u.a-u.p),0)/units.length,last=units.slice(-10),lmae=last.reduce((a,u)=>a+Math.abs(u.a-u.p),0)/last.length;
+ $('headline').textContent=`Predictions land in range ${Math.round(ok/units.length*100)}% of the time, off by ${mae.toFixed(2)}% on average`;
+ $('figs').innerHTML=[[units.length,'measured units with a prediction'],[Math.round(ok/units.length*100)+'%','inside the predicted range'],['±'+mae.toFixed(2)+'%','average error, all units'],['±'+lmae.toFixed(2)+'%','average error, last 10 units'],[T.filter(t=>t.cost_pct!=='').length,'tracked real-chat turns']].map(([b,l])=>`<div><b>${b}</b><span class="small dim">${l}</span></div>`).join('');
+ $('trk').innerHTML=T.map(t=>`<tr><td>${esc(t.session)}</td><td class="n">${esc(t.turn)}</td><td>${esc(NAMES[t.pred_type]||t.pred_type)}</td><td><span class="box">P ${esc(t.pred_pct)}% · A ${t.cost_pct===''?'–':esc(t.cost_pct)+'%'}</span></td><td>${t.in_range==='y'?'yes':t.in_range==='n'?'no':'–'}</td><td class="n">${t.ctx_k?esc(t.ctx_k)+'k':'–'}</td><td class="small">${esc(t.notes)}</td></tr>`).join('');
+ const draw=()=>{drawPA();drawRoll()};draw();drawTypes();new ResizeObserver(draw).observe($('pa'));
+});
+}
+</script></body></html>
