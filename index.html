@@ -22,7 +22,7 @@ svg{display:block;width:100%}
 <p class="dim small" id="kicker">Duet · measured on claude.ai · % of the 5-hour limit</p>
 <h1 id="headline">Loading the measurements…</h1>
 <div class="top">
- <div><p class="small dim" style="margin:0 0 6px">Predicted vs actual cost of every measured unit, in the order measured. Teal = inside the predicted range, rust = outside.</p><svg id="pa" height="300"></svg></div>
+ <div><h3 style="margin:0 0 2px;font:600 16px Inter">Every measurement: what we predicted vs what it cost</h3><p class="small dim" style="margin:0 0 8px">Each column is one prompt we measured, oldest on the left. The grey bar is the range we predicted before sending it; the dot is what it actually used. A teal dot inside its bar is a correct prediction; a rust dot outside it is a miss.</p><svg id="pa" height="320"></svg></div>
  <div class="figs" id="figs"></div>
 </div>
 
@@ -33,8 +33,12 @@ svg{display:block;width:100%}
 @media(max-width:760px){.two{grid-template-columns:1fr}}
 </style>
 <h2>Accuracy over time</h2>
-<p class="dim small">Rolling average error of the last 8 measured units, and the share inside the predicted range. Falling error = the predictor is learning.</p>
-<div class="two"><svg id="roll" height="220"></svg><div id="types"></div></div>
+<p id="trend" style="font:400 20px/1.35 'Libre Caslon Text',serif;margin:6px 0 4px"></p>
+<p class="dim small">Measurements grouped in blocks of 10, oldest first. Left: how many of the 10 landed inside the predicted range (higher is better). Right: how far off the predictions were on average, in % of the 5-hour limit (lower is better).</p>
+<div class="two"><div><h3 style="margin:0;font:600 15px Inter">Correct predictions per block</h3><svg id="acc" height="240"></svg></div><div><h3 style="margin:0;font:600 15px Inter">Average miss per block</h3><svg id="err" height="240"></svg></div></div>
+<h2>Which replies are hardest to predict</h2>
+<p class="dim small">Bar length = average miss for that kind of reply (shorter is better). Rust bars get fewer than 60% of predictions in range. n = how many were measured.</p>
+<div id="types"></div>
 
 <style>
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule)}th{font-weight:600;color:var(--dim)}
@@ -84,19 +88,26 @@ const LESSONS=[
 $('lessons').innerHTML=LESSONS.map(l=>`<li>${esc(l)}</li>`).join('');
 let units=[];
 function svgW(s){return s.clientWidth||600}
-function drawPA(){const s=$('pa'),W=svgW(s),H=300,p=30;if(!units.length)return;const mx=Math.max(...units.map(u=>Math.max(u.a,u.hi)))*1.08;
- const x=i=>p+i*(W-p-8)/Math.max(1,units.length-1),y=v=>H-22-v/mx*(H-34);let g='';
- for(const t of [0,1,2,4,6].filter(t=>t<mx))g+=`<line x1="${p}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="0" y="${y(t)+4}" font-size="11" fill="var(--dim)">${t}%</text>`;
- units.forEach((u,i)=>{g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${y(u.lo)}" y2="${y(u.hi)}" stroke="var(--rule)" stroke-width="3"/><circle cx="${x(i)}" cy="${y(u.a)}" r="3.5" fill="${u.ok?'var(--acc)':'var(--bad)'}"><title>${esc(u.label)}: P ${u.p} · A ${u.a}</title></circle>`});
- g+=`<text x="${p}" y="${H-4}" font-size="11" fill="var(--dim)">first unit</text><text x="${W}" y="${H-4}" font-size="11" fill="var(--dim)" text-anchor="end">latest</text><text x="${W}" y="12" font-size="11" fill="var(--dim)" text-anchor="end">grey bar = predicted range · dot = actual</text>`;s.innerHTML=g}
-function drawRoll(){const s=$('roll'),W=svgW(s),H=220,p=30,k=8;if(units.length<k)return;const pts=[];
- for(let i=k-1;i<units.length;i++){const w=units.slice(i-k+1,i+1);pts.push({m:w.reduce((a,u)=>a+Math.abs(u.a-u.p),0)/k,r:w.filter(u=>u.ok).length/k})}
- const mx=Math.max(...pts.map(q=>q.m))*1.1,x=i=>p+i*(W-p-8)/Math.max(1,pts.length-1),y=v=>H-22-v/mx*(H-34),yr=v=>H-22-v*(H-34);
- let g=`<text x="0" y="12" font-size="11" fill="var(--dim)">avg error (%)</text><text x="${W}" y="12" font-size="11" fill="var(--bad)" text-anchor="end">in range (share)</text>`;
- for(const t of [0,mx/2].map(v=>+v.toFixed(2)))g+=`<line x1="${p}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="0" y="${y(t)+4}" font-size="11" fill="var(--dim)">${t}</text>`;
- g+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${pts.map((q,i)=>x(i)+','+y(q.m)).join(' ')}"/><polyline fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="4 3" points="${pts.map((q,i)=>x(i)+','+yr(q.r)).join(' ')}"/>`;s.innerHTML=g}
+function drawPA(){const s=$('pa'),W=svgW(s),H=320,L=44,B=40;if(!units.length)return;const mx=Math.max(...units.map(u=>Math.max(u.a,u.hi)))*1.08;
+ const x=i=>L+8+i*(W-L-16)/Math.max(1,units.length-1),y=v=>H-B-v/mx*(H-B-30);let g='';
+ for(const t of [0,1,2,3,4,5,6,7,8].filter(t=>t<mx))g+=`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(t)+4}" font-size="11" fill="var(--dim)" text-anchor="end">${t}%</text>`;
+ g+=`<text transform="translate(11,${(H-B)/2+10}) rotate(-90)" font-size="11" fill="var(--dim)" text-anchor="middle">cost, % of 5-hour limit</text>`;
+ units.forEach((u,i)=>{g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${y(u.lo)}" y2="${y(u.hi)}" stroke="light-dark(#cdd3d8,#3a4b50)" stroke-width="5" stroke-linecap="round"/><circle cx="${x(i)}" cy="${y(u.a)}" r="4" fill="${u.ok?'var(--acc)':'var(--bad)'}"><title>#${i+1} ${esc(u.label)}: predicted ${u.p}% (${u.lo}–${u.hi}), actual ${u.a}%</title></circle>`});
+ g+=`<text x="${L+8}" y="${H-B+16}" font-size="11" fill="var(--dim)">#1</text><text x="${W-8}" y="${H-B+16}" font-size="11" fill="var(--dim)" text-anchor="end">#${units.length}</text><text x="${(L+W)/2}" y="${H-6}" font-size="11" fill="var(--dim)" text-anchor="middle">measurement number (oldest → newest)</text>`;
+ const lg=[['bar','predicted range'],['ok','actual, inside range'],['bad','actual, missed']];let lx=L+8;g+=lg.map(([k,t])=>{const o=k==='bar'?`<line x1="${lx}" x2="${lx}" y1="6" y2="18" stroke="light-dark(#cdd3d8,#3a4b50)" stroke-width="5" stroke-linecap="round"/>`:`<circle cx="${lx}" cy="12" r="4" fill="var(--${k==='ok'?'acc':'bad'})"/>`;const r=o+`<text x="${lx+9}" y="16" font-size="12" fill="var(--ink)">${t}</text>`;lx+=t.length*6.6+30;return r}).join('');s.innerHTML=g}
+const blocks=()=>{const out=[];for(let i=0;i<units.length;i+=10){const w=units.slice(i,i+10);out.push({lab:`#${i+1}–${i+w.length}`,n:w.length,r:w.filter(u=>u.ok).length/w.length,m:w.reduce((a,u)=>a+Math.abs(u.a-u.p),0)/w.length})}return out};
+function bars(id,data,val,max,fmt,good){const s=$(id),W=svgW(s),H=240,L=40,B=34,bw=(W-L-10)/data.length;let g='';
+ const y=v=>H-B-v/max*(H-B-24);
+ for(const t of good.ticks)g+=`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(t)+4}" font-size="11" fill="var(--dim)" text-anchor="end">${good.tick(t)}</text>`;
+ data.forEach((d,i)=>{const v=val(d),x0=L+i*bw+bw*.18,w=bw*.64,c=good.ok(v)?'var(--acc)':'var(--bad)';
+  g+=`<rect x="${x0}" y="${y(v)}" width="${w}" height="${Math.max(1,H-B-y(v))}" fill="${c}" rx="2"/><text x="${x0+w/2}" y="${y(v)-6}" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="middle">${fmt(v)}</text><text x="${x0+w/2}" y="${H-B+16}" font-size="11" fill="var(--dim)" text-anchor="middle">${d.lab}</text>`});
+ g+=`<text x="${(L+W)/2}" y="${H-4}" font-size="11" fill="var(--dim)" text-anchor="middle">block of measurements (oldest → newest)</text>`;s.innerHTML=g}
+function drawBlocks(){const b=blocks();if(!b.length)return;
+ bars('acc',b,d=>d.r,1,v=>Math.round(v*100)+'%',{ticks:[0,.25,.5,.75,1],tick:t=>Math.round(t*100)+'%',ok:v=>v>=.6});
+ const mm=Math.max(...b.map(d=>d.m))*1.15;bars('err',b,d=>d.m,mm,v=>'±'+v.toFixed(2),{ticks:[0,mm/2,mm].map(v=>+v.toFixed(2)),tick:t=>t+'%',ok:v=>v<=.5});
+ const f=b[0],l=b[b.length-1];$('trend').textContent=`From the first block to the latest, correct predictions went from ${Math.round(f.r*100)}% to ${Math.round(l.r*100)}%, and the average miss from ±${f.m.toFixed(2)}% to ±${l.m.toFixed(2)}%.`+(l.r<f.r?' The latest block is harder: it holds the films and real-chat turns.':'')}
 function drawTypes(){const g={};units.forEach(u=>{(g[u.type]=g[u.type]||[]).push(u)});const rows=Object.entries(g).map(([t,v])=>({t,n:v.length,m:v.reduce((a,u)=>a+Math.abs(u.a-u.p),0)/v.length,r:v.filter(u=>u.ok).length/v.length})).sort((a,b)=>b.n-a.n);
- const mx=Math.max(...rows.map(r=>r.m));$('types').innerHTML='<p class="small dim" style="margin:0 0 6px">Average error by reply type (bar), with share in range</p>'+rows.map(r=>`<div class="row"><span>${esc(NAMES[r.t]||r.t)} <span class="dim">n=${r.n}</span></span><i class="${r.r<.6?'bad':''}" style="width:${Math.max(3,r.m/mx*100)}%"></i><span class="dim">±${r.m.toFixed(2)} · ${Math.round(r.r*100)}%</span></div>`).join('')}
+ const mx=Math.max(...rows.map(r=>r.m));$('types').innerHTML='<div class="row" style="font-weight:600;color:var(--dim)"><span>Kind of reply</span><span>Average miss</span><span>miss · in range</span></div>'+rows.map(r=>`<div class="row"><span>${esc(NAMES[r.t]||r.t)} <span class="dim">n=${r.n}</span></span><i class="${r.r<.6?'bad':''}" style="width:${Math.max(3,r.m/mx*100)}%"></i><span class="dim">±${r.m.toFixed(2)} · ${Math.round(r.r*100)}%</span></div>`).join('')}
 function predict(){const P=window.DuetPredict;if(!P){$('out').textContent='Predictor did not load.';return}
  $('ctxv').textContent=$('ctx').value+'k';const e=P.browserFromPrompt($('q').value,{followup:$('fu').checked,ctxK:+$('ctx').value,tracker:$('tk').checked});
  const why=[`Read as <b style="font:600 14px Inter;color:inherit">${esc(NAMES[e.type]||e.type)}</b>${e.triggers.length?' (matched: '+esc(e.triggers.join(', '))+')':''}.`,`About ${e.secs} s of work expected.`];
@@ -113,7 +124,7 @@ Promise.all(['browser-calibration/results.csv','browser-calibration/tracker.csv'
  $('headline').textContent=`Predictions land in range ${Math.round(ok/units.length*100)}% of the time, off by ${mae.toFixed(2)}% on average`;
  $('figs').innerHTML=[[units.length,'measured units with a prediction'],[Math.round(ok/units.length*100)+'%','inside the predicted range'],['±'+mae.toFixed(2)+'%','average error, all units'],['±'+lmae.toFixed(2)+'%','average error, last 10 units'],[T.filter(t=>t.cost_pct!=='').length,'tracked real-chat turns']].map(([b,l])=>`<div><b>${b}</b><span class="small dim">${l}</span></div>`).join('');
  $('trk').innerHTML=T.map(t=>`<tr><td>${esc(t.session)}</td><td class="n">${esc(t.turn)}</td><td>${esc(NAMES[t.pred_type]||t.pred_type)}</td><td><span class="box">P ${esc(t.pred_pct)}% · A ${t.cost_pct===''?'–':esc(t.cost_pct)+'%'}</span></td><td>${t.in_range==='y'?'yes':t.in_range==='n'?'no':'–'}</td><td class="n">${t.ctx_k?esc(t.ctx_k)+'k':'–'}</td><td class="small">${esc(t.notes)}</td></tr>`).join('');
- const draw=()=>{drawPA();drawRoll()};draw();drawTypes();new ResizeObserver(draw).observe($('pa'));
+ const draw=()=>{drawPA();drawBlocks()};draw();drawTypes();new ResizeObserver(draw).observe($('pa'));
 });
 }
 </script></body></html>
