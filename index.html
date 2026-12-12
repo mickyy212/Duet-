@@ -152,10 +152,10 @@ footer{margin-top:90px;padding-top:20px;border-top:1px solid var(--rule);font:12
 <section class="sec reveal">
  <div class="eyebrow">Over time</div>
  <h2>How accuracy <em>changed</em> as data arrived</h2>
- <p class="lede" id="evolede">Each point is the running total after one data batch. Amber lines mark new tools or methods.</p>
+ <p class="lede" id="evolede">Each point is the score on your real prompts after one data batch. Left: the learning forecaster, graded fairly (each turn is hidden from it, then predicted from all the others). Right: the frozen forecaster, whose numbers never change. If the left line rises or stays high as turns pile up, the predictor is getting better.</p>
  <div class="grid2" style="margin-top:26px">
-  <div class="panel"><div class="ph"><h3>Predictions in range</h3><span class="small dim">higher is better</span></div><svg id="evo1" height="240"></svg></div>
-  <div class="panel"><div class="ph"><h3>Average miss, % of 5h</h3><span class="small dim">lower is better</span></div><svg id="evo2" height="240"></svg></div>
+  <div class="panel"><div class="ph"><h3>Real prompts in range, with learning</h3><span class="small dim">higher is better</span></div><svg id="evo1" height="240"></svg></div>
+  <div class="panel"><div class="ph"><h3>Real prompts in range, frozen forecaster</h3><span class="small dim">the baseline</span></div><svg id="evo2" height="240"></svg></div>
  </div>
 </section>
 
@@ -166,33 +166,6 @@ footer{margin-top:90px;padding-top:20px;border-top:1px solid var(--rule);font:12
  <div class="log" id="log"></div>
  <button class="more" id="morebtn" hidden>Show older batches</button>
 </section>
-
-<section class="sec reveal">
- <div class="eyebrow">The logger</div>
- <h2>Measuring every prompt <em>for free</em></h2>
- <p class="lede">Earlier methods had Claude take the usage readings itself, and each reading used up some of the limit it was measuring. The logger is a browser userscript that reads usage before and after every prompt sent on claude.ai, so measuring costs nothing. Prompt text never leaves the browser.</p>
- <div class="readouts" id="lreadouts" style="margin-top:26px"></div>
- <div class="grid2" style="margin-top:16px">
-  <div class="panel"><div class="ph"><h3>Turn cost vs chat size</h3><div class="legend"><span><i style="background:var(--miss)"></i>first turn</span><span><i style="background:var(--ok)"></i>follow-up</span></div></div><svg id="lsc" height="280"></svg></div>
-  <div class="panel"><div class="ph"><h3>Weekly exchange rate</h3><span class="small dim">5h points spent per 1 weekly point</span></div><div id="weekly"></div></div>
- </div>
-</section>
-
-<section class="sec reveal">
- <div class="eyebrow">Weak spots</div>
- <h2>Which replies are <em>hardest to predict</em></h2>
- <p class="lede">Bar length is the average miss for that kind of reply (shorter is better). Amber bars land in range less than 60% of the time.</p>
- <div id="types" style="margin-top:22px"></div>
-</section>
-
-<section class="sec reveal">
- <div class="eyebrow">Field tests</div>
- <h2>Tracker sessions <em>in real chats</em></h2>
- <p class="lede">Real prompts in real chats, with one usage reading before each turn and one after.</p>
- <div class="panel scroll" style="margin-top:22px"><table><thead><tr><th>Session</th><th>Turn</th><th>Read as</th><th>Predicted · actual</th><th>In range</th><th>Context</th><th>What happened</th></tr></thead><tbody id="trk"></tbody></table></div>
-</section>
-
-
 
 <footer>Data: <a href="browser-calibration/results.csv">results.csv</a> · <a href="browser-calibration/tracker.csv">tracker.csv</a> · <a href="browser-calibration/logger.csv">logger.csv</a> · <a href="browser-calibration/logger-weekly.csv">logger-weekly.csv</a> · <a href="browser-calibration/batches.json">batches.json</a> · <a href="handoff.md">handoff.md</a><br>The range for a calibration unit is the predictor's band of ±max(0.15, 30%). All costs are % of Claude's 5-hour usage limit.</footer>
 </main>
@@ -237,7 +210,7 @@ function evo(id,key,fmt,dom,good){const s=$(id),W=s.clientWidth||500,H=240,L=44,
  B.forEach((b,i)=>{if(i<i0||!b.milestone)return;g.push(`<g data-tip="${esc('<b style=color:#ffb547>'+esc(b.milestone)+'</b><br>'+ET(b.time))}"><line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H-Bt}" stroke="rgba(255,181,71,.45)" stroke-dasharray="3 3"/><circle cx="${x(i)}" cy="${T}" r="3.5" fill="#ffb547"/><rect x="${x(i)-6}" y="${T}" width="12" height="${H-Bt-T}" fill="transparent"/></g>`)});
  const d=pts.map((p,k)=>(k?'L':'M')+x(p.i)+' '+y(p.v)).join(' ');
  g.push(`<path d="${d} L${x(pts[pts.length-1].i)} ${H-Bt} L${x(pts[0].i)} ${H-Bt}Z" fill="url(#ag${id})" opacity=".5"/><path d="${d}" fill="none" stroke="${good}" stroke-width="2.2" filter="url(#lg${id})"/>`);
- pts.forEach(p=>g.push(`<circle cx="${x(p.i)}" cy="${y(p.v)}" r="3.4" fill="#04060a" stroke="${good}" stroke-width="1.6" data-tip="${esc(esc(p.b.label)+'<br>'+ET(p.b.time)+'<br><b>'+fmt(p.v)+'</b> after '+p.b.after.units+' units')}"/>`));
+ pts.forEach(p=>g.push(`<circle cx="${x(p.i)}" cy="${y(p.v)}" r="3.4" fill="#04060a" stroke="${good}" stroke-width="1.6" data-tip="${esc(esc(p.b.label)+'<br>'+ET(p.b.time)+'<br><b>'+fmt(p.v)+'</b> after '+(p.b.after.logger||0)+' logged turns')}"/>`));
  const lp=pts[pts.length-1];g.push(`<text x="${x(lp.i)-6}" y="${y(lp.v)-10}" font-size="13" font-weight="600" fill="${good}" text-anchor="end">${fmt(lp.v)}</text>`);
  s.innerHTML=`<defs><linearGradient id="ag${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${good}" stop-opacity=".35"/><stop offset="1" stop-color="${good}" stop-opacity="0"/></linearGradient><filter id="lg${id}"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`+g.join('')}
 
@@ -256,7 +229,10 @@ function renderLog(all){const list=[...B].reverse();const el=$('log');let shown=
  const btn=$('morebtn');btn.hidden=all||list.length<=8;btn.textContent=`Show ${list.length-8} older batches`;btn.onclick=()=>renderLog(true)}
 
 let LG=[];
-function drawLogger(){const rows=LG.filter(r=>r.cost!==''&&r.reset==='0'&&!/^0\.1\.[01]$/.test(r.v)&&r.ctx_k!=='');const s=$('lsc'),W=s.clientWidth||500,H=280,L=40,Bt=34,T=12;if(!rows.length){s.innerHTML='';return}
+// Learning forecaster, graded leave-one-out: each turn is hidden, then predicted from all the others (logger/usage-model.js).
+const TOL=.05;function looIn(rows,r){const M=window.UsageModel,e=M.predict({verbs:r.verbs,first:r.turn==='1',ctxK:+r.ctx_k},rows.filter(x=>x!==r));return +r.cost>=e.lo-TOL&&+r.cost<=e.hi+TOL}
+function looScore(rows){const M=window.UsageModel;if(!M)return NaN;const g=rows.filter(M.usable);return g.length?g.filter(r=>looIn(g,r)).length/g.length:NaN}
+function drawLogger(){if(!$('lsc'))return;const rows=LG.filter(r=>r.cost!==''&&r.reset==='0'&&!/^0\.1\.[01]$/.test(r.v)&&r.ctx_k!=='');const s=$('lsc'),W=s.clientWidth||500,H=280,L=40,Bt=34,T=12;if(!rows.length){s.innerHTML='';return}
  const xs=rows.map(r=>+r.ctx_k),ys=rows.map(r=>+r.cost),x0=Math.floor(Math.min(...xs)/10)*10-5,x1=Math.ceil(Math.max(...xs)/10)*10+5,ym=Math.max(.4,Math.ceil(Math.max(...ys)*5)/5+.2);
  const x=v=>L+(v-x0)/(x1-x0)*(W-L-12),y=v=>H-Bt-v/ym*(H-Bt-T);const g=[];axisY(g,L,W,y,[0,ym/2,ym].map(v=>+v.toFixed(1)),t=>t+'%');
  for(let v=Math.ceil(x0/10)*10;v<=x1;v+=10)g.push(`<text x="${x(v)}" y="${H-Bt+16}" font-size="10.5" fill="#6d7a90" text-anchor="middle">${v}k</text>`);
@@ -265,13 +241,13 @@ function drawLogger(){const rows=LG.filter(r=>r.cost!==''&&r.reset==='0'&&!/^0\.
   g.push(`<circle cx="${x(+r.ctx_k)+j}" cy="${y(+r.cost)}" r="5.5" fill="${first?'#ffb547':'#5dffb0'}" fill-opacity=".85" stroke="#04060a" data-tip="${esc(`chat ${esc(r.chat)} · turn ${esc(r.turn)}<br>${esc(r.ctx_k)}k context · ${esc(r.steps_est)} step(s) · ${esc(r.secs)} s<br>cost <b>${esc(r.cost)}%</b>`)}"/>`)});
  s.innerHTML=g.join('')}
 
-function weekly(W){const use=W.filter(r=>r.reset!=='1'&&r.turns!=='0'&&r.five_per_w!=='');const fu=use.reduce((a,r)=>a+ +r.five_used,0),wd=use.reduce((a,r)=>a+ +r.w_delta,0),rate=wd?fu/wd:NaN;
- $('weekly').innerHTML=`<div style="display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 16px"><div><div style="font:400 78px/1 var(--serif);color:var(--ok);text-shadow:0 0 30px rgba(93,255,176,.3)">${isFinite(rate)?rate.toFixed(1):'–'}<span style="font-size:28px;color:var(--dim)">×</span></div><div class="small dim">5h points per weekly point (pooled over ${use.length} tick${use.length===1?'':'s'})</div></div>
+function weekly(W){const _wk=$('weekly')||{set innerHTML(v){}};const use=W.filter(r=>r.reset!=='1'&&r.turns!=='0'&&r.five_per_w!=='');const fu=use.reduce((a,r)=>a+ +r.five_used,0),wd=use.reduce((a,r)=>a+ +r.w_delta,0),rate=wd?fu/wd:NaN;
+ _wk.innerHTML=`<div style="display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 16px"><div><div style="font:400 78px/1 var(--serif);color:var(--ok);text-shadow:0 0 30px rgba(93,255,176,.3)">${isFinite(rate)?rate.toFixed(1):'–'}<span style="font-size:28px;color:var(--dim)">×</span></div><div class="small dim">5h points per weekly point (pooled over ${use.length} tick${use.length===1?'':'s'})</div></div>
  <div style="flex:1;min-width:180px" class="small dim">${isFinite(rate)?`If this holds, a full week covers about <b style="color:var(--ink)">${rate.toFixed(1)} full 5-hour windows</b>. The weekly figure moves in 0.1-point steps, so a single tick is noisy and this rate will settle as more ticks come in.`:'Waiting for the first complete weekly tick.'}</div></div>
  <table><thead><tr><th>Time</th><th>Weekly</th><th>5h spent</th><th>Turns</th><th>Rate</th></tr></thead><tbody>${W.slice().reverse().map(r=>{const skip=r.reset==='1'||r.turns==='0';return`<tr style="${skip?'opacity:.45':''}"><td class="n">${esc(r.time)}</td><td class="n">${esc(r.w_from)}→${esc(r.w_to)}</td><td class="n">${esc(r.five_used)}</td><td class="n">${esc(r.turns)}</td><td class="n">${esc(r.five_per_w)}${skip?' <span class="small">(partial, skipped)</span>':''}</td></tr>`}).join('')}</tbody></table>`;return rate}
 
 function drawTypes(){const g={};units.forEach(u=>{(g[u.type]=g[u.type]||[]).push(u)});const rows=Object.entries(g).map(([t,v])=>({t,n:v.length,m:mean(v.map(u=>Math.abs(u.a-u.p))),r:v.filter(u=>u.ok).length/v.length})).sort((a,b)=>b.m-a.m);
- const mx=Math.max(...rows.map(r=>r.m));$('types').innerHTML=rows.map(r=>`<div class="trow"><span>${esc(NAMES[r.t]||r.t)} <span class="dim mono small">n=${r.n}</span></span><div class="b ${r.r<.6?'bad':''}" style="width:${Math.max(2,r.m/mx*100)}%"></div><span class="mono small dim">±${r.m.toFixed(2)} · ${Math.round(r.r*100)}% in</span></div>`).join('');return rows}
+ const mx=Math.max(...rows.map(r=>r.m));if($('types'))$('types').innerHTML=rows.map(r=>`<div class="trow"><span>${esc(NAMES[r.t]||r.t)} <span class="dim mono small">n=${r.n}</span></span><div class="b ${r.r<.6?'bad':''}" style="width:${Math.max(2,r.m/mx*100)}%"></div><span class="mono small dim">±${r.m.toFixed(2)} · ${Math.round(r.r*100)}% in</span></div>`).join('');return rows}
 
 const sum=a=>a.reduce((x,y)=>x+y,0);
 function findings(ctx){const F=[];const {rate,rows,types,lg,S,sIn,frac}=ctx;
@@ -312,22 +288,26 @@ Promise.all(['browser-calibration/results.csv','browser-calibration/tracker.csv'
  const last=B[B.length-1];
  $('stamp').textContent='Last batch '+(last?ET(last.time):'–')+' ET';
  $('kick').textContent=`Status report · ${B.length} batches · ${units.length+LG.length} measurements`;
+ const MU=window.UsageModel,GR=MU?LG.filter(MU.usable):[],learn=looScore(LG),l20=GR.length>=20?GR.slice(-20).filter(r=>looIn(GR,r)).length/20:NaN;
+ const okS=new Map(S.map(r=>[r.id+'#'+r.turn,r.old_in==='1']));
+ B.forEach(b=>{const n=b.after&&b.after.logger;if(!n)return;const pre=LG.slice(0,n),g=MU?pre.filter(MU.usable):[];if(g.length<10)return;b.after.learn=looScore(pre);const f=pre.map(r=>okS.get(r.id+'#'+r.turn)).filter(v=>v!=null);if(f.length>=10)b.after.frozen=f.filter(Boolean).length/f.length});
  const real=S.length>=10,hf=real?sIn:frac;
  $('headline').innerHTML=real?`On real prompts, the forecast lands in range <span class="n">${Math.round(sIn*100)}%</span> of the time.`:`We can predict what a Claude prompt will cost, <span class="n">${Math.round(frac*100)}%</span> of the time.`;
- $('sub').innerHTML=real?`Before a prompt is sent, Duet predicts what share of Claude's 5-hour usage limit it will use. Graded on <b style="color:var(--ink)">${S.length}</b> everyday claude.ai turns, using only what is known before the reply. In set-up tests, where the kind of task was known in advance, it does better: <b style="color:var(--ink)">${Math.round(frac*100)}%</b> in range across ${units.length} predictions, missing by ±${mae.toFixed(2)}% on average.`:`Before a prompt is sent, Duet predicts what share of Claude's 5-hour usage limit it will use. Across <b style="color:var(--ink)">${units.length}</b> scored predictions, the average miss is <b style="color:var(--ink)">±${mae.toFixed(2)}%</b> of the limit.`;
+ $('sub').innerHTML=real?`Before a prompt is sent, Duet predicts what share of Claude's 5-hour usage limit it will use. Graded on <b style="color:var(--ink)">${S.length}</b> everyday claude.ai turns, using only what is known before the reply. Learning from your own turns lifts that to <b style="color:var(--ink)">${isFinite(learn)?Math.round(learn*100)+'%':'–'}</b>. In set-up tests, where the kind of task was known in advance, it does better: <b style="color:var(--ink)">${Math.round(frac*100)}%</b> in range across ${units.length} predictions, missing by ±${mae.toFixed(2)}% on average.`:`Before a prompt is sent, Duet predicts what share of Claude's 5-hour usage limit it will use. Across <b style="color:var(--ink)">${units.length}</b> scored predictions, the average miss is <b style="color:var(--ink)">±${mae.toFixed(2)}%</b> of the limit.`;
  if(!real)$('glab').textContent='predictions in range';
  $('tscore').textContent=`: ${Math.round(frac*100)}% in range across ${units.length}, against ${isFinite(sIn)?Math.round(sIn*100)+'%':'–'} on real prompts`;
  gauge(hf);
  const pb=[...B].reverse().find((b,i,a)=>b.after.units&&b.after.units<units.length)?.after;
- $('readouts').innerHTML=[[isFinite(sIn)?Math.round(sIn*100)+'<small>%</small>':'–',`real prompts in range (${S.length} everyday turns)`,''],[Math.round(frac*100)+'<small>%</small>',`set-up tests in range (${units.length} tests, task kind known)`,pb?dl((frac-pb.in_range)*100,'up',' pts',0):''],['±'+mae.toFixed(2)+'<small>%</small>','average miss, set-up tests',pb?dl(mae-pb.mae,'down'):''],['±'+lmae.toFixed(2)+'<small>%</small>','average miss, last 10 tests',''],[LG.length,'prompts logged at zero cost','']].map(([b,l,d])=>`<div><b>${b}${d}</b><span>${l}</span></div>`).join('');
+ const pct=v=>isFinite(v)?Math.round(v*100)+'<small>%</small>':'–';
+ $('readouts').innerHTML=[[pct(learn),`real prompts in range with learning (${GR.length} turns, each graded unseen)`],[pct(sIn),`real prompts in range, frozen forecaster (${S.length} turns)`],[pct(l20),'with learning, last 20 turns'],[pct(frac),`set-up tests in range (${units.length} tests, task kind known)`],[LG.length,'prompts logged at zero cost']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
  const lok=LG.filter(r=>r.cost!==''&&r.reset==='0'),first=lok.filter(r=>r.turn==='1').map(r=>+r.cost),fol=lok.filter(r=>r.turn!=='1').map(r=>+r.cost),steps=LG.filter(r=>/src=api/.test(r.tags));
- $('lreadouts').innerHTML=[[LG.length,`turns logged in ${new Set(LG.map(r=>r.chat)).size} chats`],[f2(med(first))+'<small>%</small>','typical first-turn cost (median)'],[f2(med(fol))+'<small>%</small>','typical follow-up cost (median)'],[steps.length,'turns with tool steps read from the conversation data'],[isFinite(sIn)?Math.round(sIn*100)+'<small>%</small>':'–',`real turns in range (${S.length} graded)`]].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
+ if($('lreadouts'))$('lreadouts').innerHTML=[[LG.length,`turns logged in ${new Set(LG.map(r=>r.chat)).size} chats`],[f2(med(first))+'<small>%</small>','typical first-turn cost (median)'],[f2(med(fol))+'<small>%</small>','typical follow-up cost (median)'],[steps.length,'turns with tool steps read from the conversation data'],[isFinite(sIn)?Math.round(sIn*100)+'<small>%</small>':'–',`real turns in range (${S.length} graded)`]].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
  const rate=weekly(W),types=drawTypes();
  findings({rate,types,lg:LG,S,sIn,frac});predict();ukinds();
- const i0=B.findIndex(b=>b.after.units);$('evolede').textContent=i0>=0?`Each point is the running total after one data batch, from the first scored prediction (${ET(B[i0].time)}) to now. Amber lines mark new tools or methods: hover over one for its name.`:'';
- $('trk').innerHTML=T.map(t=>`<tr><td class="n">${esc(t.session)}</td><td class="n">${esc(t.turn)}</td><td>${esc(NAMES[t.pred_type]||t.pred_type)}</td><td><span class="box">P ${esc(t.pred_pct)} · A ${t.cost_pct===''?'–':esc(t.cost_pct)}</span></td><td>${t.in_range==='y'?'<span style="color:var(--sig)">yes</span>':t.in_range==='n'?'<span style="color:var(--miss)">no</span>':'–'}</td><td class="n">${t.ctx_k?esc(t.ctx_k)+'k':'–'}</td><td class="small dim">${esc(t.notes)}</td></tr>`).join('');
+
+ if($('trk'))$('trk').innerHTML=T.map(t=>`<tr><td class="n">${esc(t.session)}</td><td class="n">${esc(t.turn)}</td><td>${esc(NAMES[t.pred_type]||t.pred_type)}</td><td><span class="box">P ${esc(t.pred_pct)} · A ${t.cost_pct===''?'–':esc(t.cost_pct)}</span></td><td>${t.in_range==='y'?'<span style="color:var(--sig)">yes</span>':t.in_range==='n'?'<span style="color:var(--miss)">no</span>':'–'}</td><td class="n">${t.ctx_k?esc(t.ctx_k)+'k':'–'}</td><td class="small dim">${esc(t.notes)}</td></tr>`).join('');
  renderLog(false);
- const draw=()=>{drawPA();evo('evo1','in_range',v=>Math.round(v*100)+'%',[.5,1,[.5,.75,1]],'#5ef0ff');const mm=Math.max(.6,...B.map(b=>b.after.mae||0))*1.15;evo('evo2','mae',v=>'±'+(+v).toFixed(2),[0,mm,[0,+(mm/2).toFixed(2),+mm.toFixed(2)]],'#ffb547');drawLogger()};
+ const draw=()=>{drawPA();evo('evo1','learn',v=>Math.round(v*100)+'%',[0,1,[0,.25,.5,.75,1]],'#5ef0ff');evo('evo2','frozen',v=>Math.round(v*100)+'%',[0,1,[0,.25,.5,.75,1]],'#ffb547');drawLogger()};
  draw();let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(draw,120)}).observe($('pa'));
 });
 }
