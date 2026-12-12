@@ -32,7 +32,7 @@ Steps marked **(you)** are ones Chrome keeps for a person; in mode A, open the p
 1. **(you)** Add Tampermonkey: https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo → **Add to Chrome** → **Add extension**. Skip if it's already installed.
 2. **(you)** Allow scripts: right-click the Tampermonkey icon → **Manage extension** → turn on **Allow User Scripts**. On Chrome older than 138, turn on **Developer mode** at chrome://extensions instead. Edge works the same way; Firefox needs neither.
 3. **(you)** Open https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js → **Install**. From then on it updates itself.
-4. Open or refresh claude.ai. A small **Duet** box appears bottom right with the version. Check it matches the version from step 0; in mode A, look for it yourself. If there's no box: step 2 is off, or press F5.
+4. Open or refresh claude.ai. A small **Usage** box appears bottom right with the version. Check it matches the version from step 0; in mode A, look for it yourself. If there's no box: step 2 is off, or press F5.
 5. Tell the user: send prompts as usual. The box shows the last prompt's cost (A) and the row count. **CSV** exports rows; **texts (local)** is private and never goes in a repo.
 
 ## 3. Own data repo (options 1, 3)
@@ -48,11 +48,11 @@ Take the first path that fits what you found in step 0:
 GitHub sign-in is always the user's own. Never ask for or type a password or token.
 
 ## 4. Update, check or remove (option 4)
-- **Check:** compare the version in the Duet box with the `@version` in this repo.
+- **Check:** compare the version in the Usage box with the `@version` in this repo.
 - **Update:** Tampermonkey checks for updates on its own. To update now, open the step-3 link above → **Update/Reinstall**, then press F5 on claude.ai.
-- **Remove:** first click **CSV** (and **weekly CSV**) in the Duet box so no rows are lost, then **clear**, then Tampermonkey dashboard → delete the script.
+- **Remove:** first click **CSV** (and **weekly CSV**) in the Usage box so no rows are lost, then **clear**, then Tampermonkey dashboard → delete the script.
 
 ## 5. Finish
 End with the two habits, in two lines:
-1. Now and then, click **CSV** in the Duet box.
+1. Now and then, click **CSV** in the Usage box.
 2. Give the file to Claude in your repo and say `import my Duet export`. The repo's CLAUDE.md has the steps: import.js → score.js → push.

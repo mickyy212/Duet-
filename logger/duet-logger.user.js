@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.8
+// @version      0.1.9
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -18,7 +18,7 @@
 
 (() => {
   'use strict';
-  const V = '0.1.8';
+  const V = '0.1.9';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -354,7 +354,7 @@
     if (last) lastRow = last; else last = lastRow;
     if (!panel) {
       panel = document.createElement('div');
-      panel.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;font:12px/1.4 system-ui;background:#1d1d1b;color:#eee;border-radius:8px;padding:6px 9px;opacity:.85;max-width:260px';
+      panel.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;font:11px/1.35 system-ui;background:#1d1d1b;color:#eee;border-radius:7px;padding:4px 7px;opacity:.85;max-width:280px';
       document.body.appendChild(panel);
     }
     const n = rows().length;
@@ -362,10 +362,10 @@
     const wk = get('wk', null);
     const w = wk ? ` <span style="opacity:.6">· W ${wk.w}%${lastTick ? ` (last tick +${lastTick.w_delta || '?'})` : ''} · 5h since tick ${wk.five.toFixed(1)}</span>` : '';
     const st = logging || busy ? ' <span style="color:#f5c26b">● logging…</span>' : '';
-    panel.innerHTML = `<b>Duet</b> <span style="opacity:.5">v${V}</span> ${a} <span style="opacity:.6">· ${n} rows</span>${w}${st}
-      <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+    panel.innerHTML = `<b>Usage</b> <span style="opacity:.5">v${V}</span> ${a} <span style="opacity:.6">· ${n} rows</span>${w}${st}
+      <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:nowrap">
       <button data-a="csv">CSV</button><button data-a="wcsv">weekly CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
-    panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:11px system-ui;padding:1px 6px;border-radius:4px;border:0;cursor:pointer'; });
+    panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:10px system-ui;padding:1px 5px;border-radius:4px;border:0;cursor:pointer'; });
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || !panel || !panel.contains(b)) return;
