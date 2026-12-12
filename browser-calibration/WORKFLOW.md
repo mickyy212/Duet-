@@ -100,6 +100,9 @@ Joey says **"Tracker On"** in a Claude session that has Claude in Chrome; "Track
 - **Flags:** a negative gap (5h reset) or a gap > 3× the predicted top and > 1.5% (other usage at the same time) is flagged and left out of `stats`. Best when nothing else uses Claude meanwhile.
 - **Use:** `tracker.js stats` gives counts, in-range rate, MAE, means by predicted type and by context band; fit cost vs ctx_k from tracker.csv after a few sessions.
 
+## Test chats
+- TEST CHAT RENAME RULE (Joey, 2026-12-12 00:01): any new claude.ai chat opened as part of a test or measurement is renamed to `delete` once the test is done and its after-reading is taken (never before, so the rename can't land inside a measured gap). Joey removes those chats later as spam. Real chats Joey uses are never renamed. Rename from the chat's title menu (or the chat list's ⋯ → Rename) in the same browser batch as the last step, after the final usage reading.
+
 ## Worker notes
 (One line each: anything that would improve the measurement.)
 - 2026-12-11: the precise figure has 0.1% resolution, so each unit reading is ±0.05%. Repeat a unit 3+ times and average.
