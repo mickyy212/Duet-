@@ -1,5 +1,7 @@
 # Driver mode: a second Claude account types the units
 
+> **Status (2026-12-11): doesn't work, shelved. Use manual runs (WORKFLOW.md).** Desktop computer use only gets read access to browsers, so it can't click or type in Chrome. The app's built-in browser, signed in to the main account, didn't work either. Kept for reference only.
+
 Saves Joey from typing `next` 10–30 times. Use it for round 2 (S pieces).
 
 ## Accounts
