@@ -1,1 +1,2 @@
 date,plan,model,action,repeats,w_before,w_after,w_cost,coin_pct,coins_per_week
+2026-12-12,Claude Pro,Opus 5.5 Medium,coin-v1,15,90.4,92.2,1.42,0.095,1058
