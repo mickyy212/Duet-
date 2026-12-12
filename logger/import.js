@@ -3,16 +3,22 @@
 // or one of the fixed keywords. Any free text and the whole file is refused.
 //
 //   node logger/import.js <downloaded.csv> [--dry]
-//   node logger/import.js --check            check the repo file only
+//   node logger/import.js --check            check the repo files only
+// A weekly export (duet-weekly-*.csv, v0.1.3+) is told apart by its header and goes to
+// browser-calibration/logger-weekly.csv. Turn files from v<0.1.3 (no w_ columns) are padded.
 const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', 'browser-calibration', 'logger.csv');
+const WOUT = path.join(__dirname, '..', 'browser-calibration', 'logger-weekly.csv');
 const COLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'pause_min', 'cold', 'before', 'after',
   'cost', 'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars',
-  'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags'];
+  'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost'];
+const OLD = COLS.slice(0, 27);  // v0.1.0–0.1.2 turn files
+const WCOLS = ['id', 'v', 'date', 'time', 'w_from', 'w_to', 'w_delta', 'five_used', 'turns', 'chats', 'mins',
+  'five_per_w', 'other_usage', 'reset'];
 const VERBS = new Set(['build', 'film', 'artifact', 'web', 'code', 'repo', 'resume', 'explain', 'edit', 'recall']);
 const num = /^-?\d+(\.\d+)?$/;
 const rule = {
-  id: /^\d{14}-[0-9a-z]{1,6}$/, v: /^\d+\.\d+\.\d+$/, date: /^\d{4}-\d{2}-\d{2}$/, time: /^\d{2}:\d{2}$/,
+  id: /^\d{14}(-[0-9a-z]{1,6})?$/, v: /^\d+\.\d+\.\d+$/, date: /^\d{4}-\d{2}-\d{2}$/, time: /^\d{2}:\d{2}$/,
   chat: /^[0-9a-z]{1,6}$/, model: /^[\w. -]{0,30}$/,
   verbs: v => v === '' || v.split(' ').every(w => VERBS.has(w)),
   tags: v => v === '' || v.split(';').every(p => /^[\w-]+=[\w.-]+$/.test(p)),
@@ -25,24 +31,39 @@ const ok = (c, v) => {
 
 function parse(file) {
   const lines = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
-  const head = lines.shift().split(',');
-  if (head.join(',') !== COLS.join(',')) throw new Error(`${file}: header differs from logger v0.1 columns`);
+  const head = lines.shift().split(',').join(',');
+  const kind = head === WCOLS.join(',') ? 'weekly' : head === COLS.join(',') ? 'turns' : head === OLD.join(',') ? 'old' : null;
+  if (!kind) throw new Error(`${file}: header differs from the logger's columns`);
+  const cols = kind === 'weekly' ? WCOLS : kind === 'old' ? OLD : COLS;
   const bad = [];
   const out = lines.filter(Boolean).map((l, i) => {
     const cells = l.split(',');
-    if (cells.length !== COLS.length) bad.push(`row ${i + 2}: ${cells.length} cells`);
-    COLS.forEach((c, j) => { if (!ok(c, cells[j] ?? '')) bad.push(`row ${i + 2} ${c}: not allowed`); });
+    if (cells.length !== cols.length) bad.push(`row ${i + 2}: ${cells.length} cells`);
+    cols.forEach((c, j) => { if (!ok(c, cells[j] ?? '')) bad.push(`row ${i + 2} ${c}: not allowed`); });
+    while (kind === 'old' && cells.length < COLS.length) cells.push('');  // no weekly readings before v0.1.3
     return cells;
   });
+  out.kind = kind === 'weekly' ? 'weekly' : 'turns';
   if (bad.length) throw new Error(`${file}: refused (no free text allowed in the public repo)\n  ` + bad.slice(0, 10).join('\n  '));
   return out;
 }
 
 const args = process.argv.slice(2);
 const have = fs.existsSync(OUT) ? parse(OUT) : [];
-if (args[0] === '--check') { console.log(`logger.csv ok: ${have.length} rows`); process.exit(0); }
+const whave = fs.existsSync(WOUT) ? parse(WOUT) : [];
+if (args[0] === '--check') { console.log(`logger.csv ok: ${have.length} rows; logger-weekly.csv ok: ${whave.length} ticks`); process.exit(0); }
 if (!args[0]) { console.error('usage: node logger/import.js <downloaded.csv> [--dry] | --check'); process.exit(1); }
 const incoming = parse(args[0]);
+if (incoming.kind === 'weekly') {
+  const ids = new Set(whave.map(r => r[0]));
+  const fresh = incoming.filter(r => !ids.has(r[0]));
+  const all = [...whave, ...fresh].sort((a, b) => a[0].localeCompare(b[0]));
+  const ratios = fresh.map(r => r[11]).filter(x => x !== '').map(Number);
+  console.log(`${fresh.length} new weekly ticks (${incoming.length - fresh.length} already there), ${all.length} total.`);
+  if (ratios.length) console.log(`new ticks: 5h used per 1 pt weekly = ${(ratios.reduce((a, b) => a + b, 0) / ratios.length).toFixed(2)} (mean of ${ratios.length})`);
+  if (!args.includes('--dry')) fs.writeFileSync(WOUT, [WCOLS.join(','), ...all.map(r => r.join(','))].join('\n') + '\n');
+  process.exit(0);
+}
 // v0.1.0/0.1.1 flagged every turn as a 5h reset (resets_at jitter), so cost came out empty.
 // Repair: usage did not fall, so the turn's cost is after − before; tagged fix=reset.
 // Their ctx_k (flat 38) and steps_est (always 1) are not usable: fit only on v ≥ 0.1.2 for those.

@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.2
+// @version      0.1.3
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
-// @description  Logs the cost of every claude.ai prompt (5h usage before/after, chat size, pause, steps, reply size). No Claude steps, no usage.
+// @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
 // @match        https://claude.ai/*
 // @run-at       document-idle
 // @grant        GM_getValue
@@ -18,13 +18,17 @@
 
 (() => {
   'use strict';
-  const V = '0.1.2';
+  const V = '0.1.3';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
   const COLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'pause_min', 'cold', 'before', 'after',
     'cost', 'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars',
-    'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags'];
+    'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost'];
+  // v0.1.3: weekly usage is its own track. It moves in steps that take many turns, so a turn's
+  // w_cost is usually 0; the weekly log gets one row per weekly tick with the 5h usage and turns behind it.
+  const WCOLS = ['id', 'v', 'date', 'time', 'w_from', 'w_to', 'w_delta', 'five_used', 'turns', 'chats', 'mins',
+    'five_per_w', 'other_usage', 'reset'];
   const VERBS = {
     build: /\b(build|make|create|draw|design|generate|write)\b/i, film: /\b(animation|animate|film|video|motion)\b/i,
     artifact: /\b(artifact|page|site|dashboard|deck|slides|doc)\b/i, web: /\b(search|look up|latest|news|price|find out)\b/i,
@@ -56,12 +60,52 @@
       const id = await getOrg();
       const r = await fetch(`/api/organizations/${id}/usage`, { credentials: 'include' });
       if (!r.ok) { if (r.status === 403 || r.status === 404) { org = null; set('org', null); } return null; }
-      const u = await r.json(), f = u.five_hour || {};
+      const u = await r.json(), f = u.five_hour || {}, w = u.seven_day || {};
       const pct = f.utilization_precise ?? f.utilization;
       if (pct == null) return null;  // field gone: stop cleanly (plan, risks)
-      return { pct: +pct, resets: f.resets_at || '', t: Date.now() };
+      const wk = w.utilization_precise ?? w.utilization;
+      const out = { pct: +pct, resets: f.resets_at || '', week: wk == null ? null : +wk, wresets: w.resets_at || '', t: Date.now() };
+      observe(out);
+      return out;
     } catch { return null; }
   }
+
+  // ---------- weekly track (v0.1.3) ----------
+  // Every reading (turn before/after, idle poll) goes through observe(). Between weekly ticks it adds
+  // up the 5h usage spent (from ANY device: the 5h figure is account-wide) and the turns sent here.
+  // State lives in GM storage, so several open tabs share one tally instead of counting twice.
+  const jumpBy = (a, b, ms) => { const x = Date.parse(a), y = Date.parse(b); return isFinite(x) && isFinite(y) && Math.abs(y - x) > ms; };
+  const wrows = () => get('wrows', []);
+  let lastTick = null;
+  function observe(r) {
+    if (r.week == null) return;
+    const wk = get('wk', null);
+    if (!wk) { set('wk', { w: r.week, wresets: r.wresets, last5: r.pct, resets5: r.resets, five: 0, turns: 0, chats: [], since: r.t, other: 0 }); return; }
+    // 5h spent since the last reading: a 5h reset counts the new window's usage from 0
+    const fell = r.pct < wk.last5 - 0.05 || jumpBy(wk.resets5, r.resets, 30 * 60000);
+    wk.five += fell ? r.pct : Math.max(0, r.pct - wk.last5);
+    wk.last5 = r.pct; wk.resets5 = r.resets;
+    if (Math.abs(r.week - wk.w) >= 0.01) {
+      const wreset = r.week < wk.w - 0.05 || jumpBy(wk.wresets, r.wresets, 24 * 3600000) ? 1 : 0;
+      const d = new Date(r.t), delta = +(r.week - wk.w).toFixed(2);
+      const row = {
+        id: d.toISOString().slice(0, 19).replace(/[-:T]/g, ''), v: V, date: d.toISOString().slice(0, 10), time: d.toTimeString().slice(0, 5),
+        w_from: wk.w, w_to: r.week, w_delta: wreset ? '' : delta, five_used: +wk.five.toFixed(2), turns: wk.turns,
+        chats: wk.chats.length, mins: Math.round((r.t - wk.since) / 60000),
+        five_per_w: !wreset && delta > 0 ? +(wk.five / delta).toFixed(2) : '', other_usage: wk.other ? 1 : 0, reset: wreset,
+      };
+      const all = wrows();
+      if (!all.some(x => x.w_from === row.w_from && x.w_to === row.w_to)) { all.push(row); set('wrows', all); }  // two tabs, one tick
+      lastTick = row;
+      Object.assign(wk, { w: r.week, wresets: r.wresets, five: 0, turns: 0, chats: [], since: r.t, other: 0 });
+    }
+    set('wk', wk);
+  }
+  function weeklyTurn(chat) {  // count a sent turn toward the running weekly tally
+    const wk = get('wk', null); if (!wk) return;
+    wk.turns++; if (!wk.chats.includes(chat)) wk.chats.push(chat); set('wk', wk);
+  }
+  function weeklyOther() { const wk = get('wk', null); if (wk) { wk.other = 1; set('wk', wk); } }
 
   // ---------- page reading ----------
   const chatId = () => (location.pathname.match(/\/chat\/([\w-]+)/) || [])[1] || 'new';
@@ -172,6 +216,7 @@
     const chatNow = hash(chatId());
     state.turns[chatNow] = (state.turns[chatNow] || 0) + 1;
     state.lastSend[chatNow] = t0; saveState();
+    weeklyTurn(chatNow);
     // v0.1.2: resets_at shifts a little between calls, so v0.1.0/0.1.1 flagged every turn as a reset.
     // A real reset = usage fell, or the reset time jumped by more than 30 minutes.
     const jump = (a, b) => { const x = Date.parse(a), y = Date.parse(b); return isFinite(x) && isFinite(y) && Math.abs(y - x) > 30 * 60000; };
@@ -188,6 +233,9 @@
       secs, steps_est: cs ? cs.steps : rs.steps, reply_chars: cs ? cs.chars : rs.chars, artifact: rs.artifact, attachments: attach,
       ...feats, other_usage: idleMoved ? 1 : 0, reset,
       tags: [get('tags', ''), wasCut ? 'cut=1' : '', `src=${src}`].filter(Boolean).join(';'),
+      w_before: before && before.week != null ? before.week : '', w_after: after && after.week != null ? after.week : '',
+      w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
+        ? +(after.week - before.week).toFixed(2) : '',
     };
     const all = rows(); all.push(row); set('rows', all);
     const tx = texts(); tx[row.id] = text; set('texts', tx);
@@ -214,13 +262,14 @@
     const r = await reading(); if (!r) return;
     if (lastAfter && r.pct - lastAfter.pct >= 0.1) {
       state.idle.push(Date.now()); state.idle = state.idle.slice(-20); saveState();
+      weeklyOther();
     }
     lastAfter = r;
   }, IDLE_POLL_MS);
 
   // ---------- panel ----------
   const csvCell = v => String(v ?? '').replace(/[,\n\r"]/g, ' ');
-  const toCsv = list => [COLS.join(','), ...list.map(r => COLS.map(c => csvCell(r[c])).join(','))].join('\n') + '\n';
+  const toCsv = (list, cols = COLS) => [cols.join(','), ...list.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\n') + '\n';
   function download(name, body, type) {
     const url = URL.createObjectURL(new Blob([body], { type }));
     try { GM_download({ url, name }); } catch { const a = Object.assign(document.createElement('a'), { href: url, download: name }); a.click(); }
@@ -236,22 +285,25 @@
     }
     const n = rows().length;
     const a = last ? (last.cost === '' ? (last.reset ? 'reset' : '?') : `A ${last.cost}%`) : '';
+    const wk = get('wk', null);
+    const w = wk ? ` <span style="opacity:.6">· W ${wk.w}%${lastTick ? ` (last tick +${lastTick.w_delta || '?'})` : ''} · 5h since tick ${wk.five.toFixed(1)}</span>` : '';
     const st = logging || busy ? ' <span style="color:#f5c26b">● logging…</span>' : '';
-    panel.innerHTML = `<b>Duet</b> <span style="opacity:.5">v${V}</span> ${a} <span style="opacity:.6">· ${n} rows</span>${st}
+    panel.innerHTML = `<b>Duet</b> <span style="opacity:.5">v${V}</span> ${a} <span style="opacity:.6">· ${n} rows</span>${w}${st}
       <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
-      <button data-a="csv">CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
+      <button data-a="csv">CSV</button><button data-a="wcsv">weekly CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
     panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:11px system-ui;padding:1px 6px;border-radius:4px;border:0;cursor:pointer'; });
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || !panel || !panel.contains(b)) return;
     const stamp = new Date().toISOString().slice(0, 10);
     if (b.dataset.a === 'csv') download(`duet-logger-${stamp}.csv`, toCsv(rows()), 'text/csv');
+    if (b.dataset.a === 'wcsv') download(`duet-weekly-${stamp}.csv`, toCsv(wrows(), WCOLS), 'text/csv');
     if (b.dataset.a === 'text') download(`duet-texts-PRIVATE-${stamp}.json`, JSON.stringify(texts(), null, 1), 'application/json');
     if (b.dataset.a === 'tags') {
       const t = prompt('Tags for the next rows, key=value;… (e.g. memory=off;pastchats=off;effort=medium)', get('tags', ''));
       if (t != null) set('tags', t.split(';').filter(p => /^[\w-]+=[\w.-]+$/.test(p.trim())).join(';'));
     }
-    if (b.dataset.a === 'clear' && confirm('Delete all logged rows and texts from this browser? Export first.')) { set('rows', []); set('texts', {}); }
+    if (b.dataset.a === 'clear' && confirm('Delete all logged rows and texts from this browser? Export first.')) { set('rows', []); set('texts', {}); set('wrows', []); }
     paint();
   }, true);
   paint();

@@ -11,7 +11,15 @@ A Tampermonkey userscript that logs the cost of every prompt sent on claude.ai, 
 
 ## What it logs per prompt
 
-Usage before (at send) and after (3 s and 12 s after the reply ends; `late_delta` = any change between the two), chat size before the prompt (`ctx_k` = 38k + the conversation's characters ÷ 4, tool outputs included, from claude.ai's conversation data), minutes since the last prompt in that chat (`cold` = 1 after 5 min), reply seconds, tool steps (`steps_est` = tool calls in the reply + 1, same source), reply length, artifact made, attachments, model, and prompt features (length, words, fixed keyword groups, URL, question). `other_usage` = 1 if usage moved while nothing was being sent in the last 15 minutes. `reset` = 1 if the 5h window reset during the turn (usage fell, or the reset time jumped by over 30 min). Tag `src=api` = ctx/steps/reply size from the conversation data; `src=dom` = page fallback (rougher).
+Usage before (at send) and after (3 s and 12 s after the reply ends; `late_delta` = any change between the two), chat size before the prompt (`ctx_k` = 38k + the conversation's characters ÷ 4, tool outputs included, from claude.ai's conversation data), minutes since the last prompt in that chat (`cold` = 1 after 5 min), reply seconds, tool steps (`steps_est` = tool calls in the reply + 1, same source), reply length, artifact made, attachments, model, and prompt features (length, words, fixed keyword groups, URL, question). `other_usage` = 1 if usage moved while nothing was being sent in the last 15 minutes. `reset` = 1 if the 5h window reset during the turn (usage fell, or the reset time jumped by over 30 min). Tag `src=api` = ctx/steps/reply size from the conversation data; `src=dom` = page fallback (rougher). From v0.1.3: `w_before` / `w_after` / `w_cost` = the weekly limit's reading at the same moments. `w_cost` is usually 0, because the weekly figure moves in steps that take many turns, so never add it into the 5h `cost`.
+
+## Weekly track (v0.1.3)
+
+Weekly usage is logged separately from the 5h cost. Every reading (before and after each turn, plus the idle poll each minute) adds the 5h usage spent since the last reading to a running tally, counting a new 5h window from 0 after a reset. When the weekly figure changes, one row goes into the weekly log, and the tally starts again:
+
+`w_from`, `w_to`, `w_delta` (the tick), `five_used` (5h points spent since the last tick, from any device), `turns` and `chats` (sent from this browser in that time), `mins`, `five_per_w` (5h points per 1 weekly point, the conversion rate to fit), `other_usage` (usage moved while nothing was being sent here), `reset` (the weekly window reset: no ratio).
+
+The tally lives in Tampermonkey storage, so several open claude.ai tabs share one count and don't log the same tick twice. The panel shows the weekly % and the 5h spent since the last tick. Export it with **weekly CSV**; `import.js` recognises it by its header and merges it into `browser-calibration/logger-weekly.csv`. The first tick after install only starts the tally, so its `five_used` covers part of a step: skip the first row per browser when fitting.
 
 ## Privacy
 
@@ -22,15 +30,16 @@ Usage before (at send) and after (3 s and 12 s after the reply ends; `late_delta
 ## Buttons
 
 - **CSV**: download the rows for the repo.
+- **weekly CSV**: download the weekly ticks for the repo.
 - **texts (local)**: download prompt texts (private).
 - **tags**: `key=value;…` added to the next rows, e.g. `memory=off;pastchats=off;effort=medium`.
-- **clear**: delete rows and texts from this browser (export first).
+- **clear**: delete rows, weekly ticks and texts from this browser (export first).
 
 ## Phase 1 gate
 
 Run it beside tracker mode for one session: logger and tracker should agree within 0.1 pts on 10 turns. Tracker readings land inside the logger's gaps, so compare the logger's `cost` with the tracker's A minus its reading step.
 
-## Known limits (v0.1.2)
+## Known limits (v0.1.3)
 
 - v0.1.0/0.1.1 rows: every turn was flagged `reset=1` (the reset time shifts slightly between calls), so `cost` was empty; `import.js` repairs these (tag `fix=reset`). Their `ctx_k` (flat 38) and `steps_est` (always 1) are not usable.
 - The conversation-data address is claude.ai's internal one; if it changes, rows fall back to `src=dom`.
