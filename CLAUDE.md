@@ -5,6 +5,9 @@ The goal of this repo: measure Claude usage per action, and **predict cost (% of
 ## Logger installer
 If the request is `Recall Duet Script Logger Install` (any Claude session, anyone's), follow `logger/INSTALL.md` only: skip the start-of-session steps and rules below, and never copy this repo's data.
 
+## Claude Coin test
+If the request is `Recall Duet Coin Test`, follow `coin/TEST.md` only: skip the start-of-session steps below. Pushes for it are pre-approved.
+
 ## At the start of a session
 1. Read `handoff.md` (STANDING RULES + RESUME HERE), then `meter/README.md` (method v3).
 2. Make sure the dashboard is running: `GET http://127.0.0.1:3457/api/data`. If it isn't, start it detached so it outlives the session:

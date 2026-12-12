@@ -315,10 +315,10 @@ fetch('coin/coin.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(t =>
   const C = t && t.trim().includes('\n') ? csv(t) : [];
   if (!C.length) return;
   const last = C[C.length - 1];
-  $('cnum').textContent = (+last.coin_pct).toFixed(1) + '%'; $('clab').innerHTML = 'of a Claude Pro week<br>per coin · Opus 5.5';
+  $('cnum').textContent = (+last.coin_pct).toFixed(+last.coin_pct < 1 ? 2 : 1) + '%'; $('clab').innerHTML = 'of a Claude Pro week<br>per coin · Opus 5.5';
   $('cval').textContent = `${(+last.coins_per_week || 100 / +last.coin_pct).toFixed(0)} coins per week`;
   $('cnote').textContent = `Measured ${last.date} on ${last.plan} · ${last.model}, ${last.repeats} repeats of the standard action.`;
-  $('chist').innerHTML = `<table><thead><tr><th>Date</th><th>Plan</th><th>Model</th><th class="n">Repeats</th><th class="n">Per coin</th><th class="n">Coins per week</th></tr></thead><tbody>${C.slice().reverse().map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.plan)}</td><td>${esc(r.model)}</td><td class="n">${esc(r.repeats)}</td><td class="n">${(+r.coin_pct).toFixed(1)}%</td><td class="n">${(+r.coins_per_week || 100 / +r.coin_pct).toFixed(0)}</td></tr>`).join('')}</tbody></table>`;
+  $('chist').innerHTML = `<table><thead><tr><th>Date</th><th>Plan</th><th>Model</th><th class="n">Repeats</th><th class="n">Per coin</th><th class="n">Coins per week</th></tr></thead><tbody>${C.slice().reverse().map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.plan)}</td><td>${esc(r.model)}</td><td class="n">${esc(r.repeats)}</td><td class="n">${(+r.coin_pct).toFixed(+r.coin_pct < 1 ? 2 : 1)}%</td><td class="n">${(+r.coins_per_week || 100 / +r.coin_pct).toFixed(0)}</td></tr>`).join('')}</tbody></table>`;
 });
 addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTimeout(render, 200); });
 Promise.all(['browser-calibration/logger.csv', 'browser-calibration/logger-weekly.csv'].map(f => fetch(f + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => ''))).then(([a, b]) => {
