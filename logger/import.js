@@ -58,9 +58,12 @@ if (incoming.kind === 'weekly') {
   const ids = new Set(whave.map(r => r[0]));
   const fresh = incoming.filter(r => !ids.has(r[0]));
   const all = [...whave, ...fresh].sort((a, b) => a[0].localeCompare(b[0]));
-  const ratios = fresh.map(r => r[11]).filter(x => x !== '').map(Number);
   console.log(`${fresh.length} new weekly ticks (${incoming.length - fresh.length} already there), ${all.length} total.`);
-  if (ratios.length) console.log(`new ticks: 5h used per 1 pt weekly = ${(ratios.reduce((a, b) => a + b, 0) / ratios.length).toFixed(2)} (mean of ${ratios.length})`);
+  // A tick with turns=0 only started the tally (first tick after install or a clear): it covers part of a step, so skip it.
+  // Weekly readings move in 0.1 steps, so one tick's ratio is noisy: pool them (sum five_used / sum w_delta).
+  const use = all.filter(r => r[13] !== '1' && r[8] !== '0' && r[11] !== '');
+  const fu = use.reduce((a, r) => a + +r[7], 0), wd = use.reduce((a, r) => a + +r[6], 0);
+  if (wd > 0) console.log(`all usable ticks: 5h used per 1 pt weekly = ${(fu / wd).toFixed(2)} (pooled over ${use.length}; ${all.length - use.length} skipped as partial or reset)`);
   if (!args.includes('--dry')) fs.writeFileSync(WOUT, [WCOLS.join(','), ...all.map(r => r.join(','))].join('\n') + '\n');
   process.exit(0);
 }
