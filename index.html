@@ -110,7 +110,7 @@ footer{margin-top:90px;padding-top:20px;border-top:1px solid var(--rule);font:12
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 </style></head><body><main>
 
-<div class="bar"><span>Duet laboratory · usage prediction program</span><span class="live"><i></i><span id="stamp">Live data</span></span></div>
+<div class="bar"><span>Duet laboratory · usage prediction program</span> <a href="#predict" style="color:var(--sig);margin-left:14px">Predict a prompt ↓</a><span class="live"><i></i><span id="stamp">Live data</span></span></div>
 
 <section class="hero">
  <div>
@@ -121,6 +121,19 @@ footer{margin-top:90px;padding-top:20px;border-top:1px solid var(--rule);font:12
  <div class="gauge" aria-label="Share of real prompts whose forecast landed in range"><svg viewBox="0 0 200 200" id="gsvg"></svg><div class="mid"><b id="gnum">–</b><span id="glab">real prompts in range</span></div></div>
 </section>
 <div class="readouts reveal" id="readouts"></div>
+
+<section class="sec reveal" id="predict">
+ <div class="eyebrow">Try it</div>
+ <h2>Predict <em>a prompt</em></h2>
+ <p class="lede">Type or paste a prompt. This uses the same kinds as the logger and learns from every logged turn: each kind starts from its measured prior and moves toward your own turns of that kind as they pile up. Nothing you type leaves this page.</p>
+ <div class="pred panel">
+  <div><textarea id="q" aria-label="Prompt to predict">Rebuild the soundtrack artifact</textarea>
+   <div class="opts"><label><input type="checkbox" id="fu"> Follow-up in an existing chat</label>
+    <label>Chat context <input type="range" id="ctx" min="0" max="200" step="5" value="0"> <span id="ctxv" class="mono">0k</span></label></div></div>
+  <div class="out" id="out"></div>
+ </div>
+ <div class="panel scroll" style="margin-top:22px"><table><thead><tr><th>Kind</th><th class="n">Logged</th><th class="n">Median real</th><th class="n">Estimate now</th><th class="n">Range now</th><th class="n">Own weight</th></tr></thead><tbody id="ukinds"></tbody></table></div>
+</section>
 
 <section class="sec reveal">
  <div class="eyebrow">Findings</div>
@@ -179,18 +192,7 @@ footer{margin-top:90px;padding-top:20px;border-top:1px solid var(--rule);font:12
  <div class="panel scroll" style="margin-top:22px"><table><thead><tr><th>Session</th><th>Turn</th><th>Read as</th><th>Predicted · actual</th><th>In range</th><th>Context</th><th>What happened</th></tr></thead><tbody id="trk"></tbody></table></div>
 </section>
 
-<section class="sec reveal">
- <div class="eyebrow">Try it</div>
- <h2>Predict <em>a prompt</em></h2>
- <p class="lede">Type or paste a prompt. This uses the same kinds as the logger and learns from every logged turn: each kind starts from its measured prior and moves toward your own turns of that kind as they pile up. Nothing you type leaves this page.</p>
- <div class="pred panel">
-  <div><textarea id="q" aria-label="Prompt to predict">Rebuild the soundtrack artifact</textarea>
-   <div class="opts"><label><input type="checkbox" id="fu"> Follow-up in an existing chat</label>
-    <label>Chat context <input type="range" id="ctx" min="0" max="200" step="5" value="0"> <span id="ctxv" class="mono">0k</span></label></div></div>
-  <div class="out" id="out"></div>
- </div>
- <div class="panel scroll" style="margin-top:22px"><table><thead><tr><th>Kind</th><th class="n">Logged</th><th class="n">Median real</th><th class="n">Estimate now</th><th class="n">Range now</th><th class="n">Own weight</th></tr></thead><tbody id="ukinds"></tbody></table></div>
-</section>
+
 
 <footer>Data: <a href="browser-calibration/results.csv">results.csv</a> · <a href="browser-calibration/tracker.csv">tracker.csv</a> · <a href="browser-calibration/logger.csv">logger.csv</a> · <a href="browser-calibration/logger-weekly.csv">logger-weekly.csv</a> · <a href="browser-calibration/batches.json">batches.json</a> · <a href="handoff.md">handoff.md</a><br>The range for a calibration unit is the predictor's band of ±max(0.15, 30%). All costs are % of Claude's 5-hour usage limit.</footer>
 </main>
