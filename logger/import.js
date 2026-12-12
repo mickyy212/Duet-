@@ -80,9 +80,11 @@ for (const r of incoming) {
   r[26] = [r[26], 'fix=reset'].filter(Boolean).join(';'); fixed++;
 }
 if (fixed) console.log(`repaired ${fixed} rows wrongly flagged as resets (v<0.1.2)`);
-const ids = new Set(have.map(r => r[0]));
-const fresh = incoming.filter(r => !ids.has(r[0]));
-const all = [...have, ...fresh].sort((a, b) => a[0].localeCompare(b[0]));
+// id + turn: two quick sends in the same second share an id (1pi3tk turns 4/5 lost one row before this)
+const key = r => `${r[0]}|${r[5]}`;
+const ids = new Set(have.map(key));
+const fresh = incoming.filter(r => !ids.has(key(r)));
+const all = [...have, ...fresh].sort((a, b) => a[0].localeCompare(b[0]) || (+a[5]) - (+b[5]));
 const costs = fresh.map(r => +r[12]).filter((x, i) => fresh[i][12] !== '' && fresh[i][24] === '0');
 console.log(`${fresh.length} new rows (${incoming.length - fresh.length} already there), ${all.length} total.`);
 if (costs.length) console.log(`new clean rows: ${costs.length}, mean cost ${(costs.reduce((a, b) => a + b, 0) / costs.length).toFixed(2)}%`);

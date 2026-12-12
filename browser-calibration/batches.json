@@ -102,11 +102,11 @@
   }
  },
  {
-  "commit": null,
-  "time": "2026-12-12T08:00:33.616Z",
-  "label": "logger v0.1.8 + export 6",
+  "commit": "2005a64",
+  "time": "2026-12-12T03:00:33-05:00",
+  "label": "Logger v0.1.8: cut turn matches its prompt pair, not an older identical prompt; import export 6",
   "milestone": null,
-  "first_label": "logger v0.1.8 + export 6",
+  "first_label": "Logger v0.1.8: cut turn matches its prompt pair, not an older identical prompt; import export 6",
   "kind": "logger",
   "added": {
    "results": 0,
@@ -131,6 +131,40 @@
     "results": 113,
     "tracker": 6,
     "logger": 58,
+    "weekly": 6
+   }
+  }
+ },
+ {
+  "commit": null,
+  "time": "2026-12-12T08:00:51.542Z",
+  "label": "import: dedupe by id+turn",
+  "milestone": null,
+  "first_label": "import: dedupe by id+turn",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 1,
+   "weekly": 0
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 59,
+   "chats": 6,
+   "clean": 34,
+   "first_turn": 0.6,
+   "followup": 0.2,
+   "ticks": 6,
+   "five_per_w": 5.687,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 59,
     "weekly": 6
    }
   }

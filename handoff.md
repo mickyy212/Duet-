@@ -117,6 +117,7 @@ Worker: Claude Duet Channel 1 (tracking channel, Goofy account). Updated 2026-12
 - Q1 (answered): Copy the log to a branch called main too? Joey 12:53: yes. main now exists with the same log.
 
 ## CHANGELOG
+- [Claude web session] 2026-12-12 03:03 — import.js dedupes by id+turn (same-second sends share an id; 1pi3tk turn 5 had been dropped, now in). Files touched: logger/import.js, browser-calibration/logger.csv, logger-scored.csv, batches.json, handoff.md.
 - [Claude web session] 2026-12-12 03:02 — logger v0.1.8: cut turn matches the pair (its own prompt, then the cutting prompt) from the end, retrying while the cutting prompt lands; imported export 6. Files touched: logger/duet-logger.user.js, browser-calibration/logger.csv, logger-scored.csv, logger-fit.json, batches.json, handoff.md.
 - [Claude web session] 2026-12-12 03:00 — imported logger export 5 (1pi3tk turns 2–4, v0.1.7 test). Files touched: browser-calibration/logger.csv, logger-scored.csv, logger-fit.json, batches.json, handoff.md.
 - [Claude web session] 2026-12-12 03:05 — imported logger export 4 (8 new rows: 1kxc13 turns 22–29 incl. the v0.1.6 test, + 1pi3tk turn 1; 54 total); score.js refit followup 0.2 [0–0.6] on 35 (leave-one-out 79% in range, ±0.40); batches.js run. Files touched: browser-calibration/logger.csv, logger-scored.csv, logger-fit.json, batches.json, handoff.md.
