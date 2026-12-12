@@ -21,7 +21,7 @@ const RAW = 'https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-
 
 put('logger/import.js', toUsage(read('logger/import.js')));
 put('logger/score.js', toUsage(read('logger/score.js')));
-put('logger/README.md', toUsage(read('logger/README.md')));
+put('logger/README.md', toUsage(read('logger/README.md')).split('](INSTALL.md)').join('](https://github.com/mickyy212/Duet-/blob/main/logger/INSTALL.md)'));
 put('meter/predict.js', read('meter/predict.js'));
 put('usage/.gitkeep', '');
 put('index.html', read('logger/kit-page.html'));
@@ -36,10 +36,11 @@ Kit from [mickyy212/Duet-](https://github.com/mickyy212/Duet-) (see KIT.txt). St
 
 ## Logger
 Tampermonkey userscript, installed from ${RAW}
-It updates itself. A small **Duet** box on claude.ai (bottom right) shows the version, the last prompt's cost and the row count.
+It updates itself. A small **Usage** box on claude.ai (bottom right) shows the version, the last prompt's cost and the row count.
 
 ## Add my data
-1. In the Duet box on claude.ai, click **CSV** (and **weekly CSV** now and then).
+The page stays empty until the first import.
+1. In the Usage box on claude.ai, click **CSV** (and **weekly CSV** now and then).
 2. Give the file to Claude and say: \`import my Duet export\`.
    Claude runs \`node logger/import.js <file>\`, then \`node logger/score.js\`, and pushes.
 
@@ -57,7 +58,7 @@ This is the user's own Claude usage log (Duet logger kit). Only the user's rows 
 4. Reply in a few lines: rows added, total rows, and score.js's in-range %.
 
 ## "my page link" / "where's my page"
-The page is \`https://<owner>.github.io/<repo>/\` (owner and repo from \`git remote get-url origin\`). Check it loads. If it 404s: GitHub Pages is off (turn it on: Settings → Pages → Deploy from a branch → \`main\` / root; free only for public repos), or it's still building (first build takes about a minute). Give the link in your reply.
+The page is \`https://<owner>.github.io/<repo>/\` (owner and repo from \`git remote get-url origin\`). Check it loads. If it 404s: GitHub Pages is off (turn it on: Settings → Pages → Deploy from a branch → \`main\` / root; free only for public repos), or it's still building (first build takes about a minute). An empty page before the first import is expected. Give the link in your reply.
 
 ## Rules
 - Never commit a \`duet-texts-PRIVATE-*.json\` file or any prompt text.
