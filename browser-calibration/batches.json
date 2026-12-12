@@ -770,5 +770,40 @@
     "weekly": 3
    }
   }
+ },
+ {
+  "commit": "3a33006",
+  "time": "2026-12-12T01:46:01-05:00",
+  "label": "logger: chat 1kxc13 export part 2 (3 turns incl. 6.1% site redesign, 3 weekly ticks)",
+  "milestone": null,
+  "first_label": "logger: chat 1kxc13 export part 2 (3 turns incl. 6.1% site redesign, 3 weekly ticks)",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 3,
+   "weekly": 3
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 31,
+   "chats": 5,
+   "clean": 23,
+   "first_turn": 0.8,
+   "followup": 0.46,
+   "ctx_per10k": 1.971,
+   "ticks": 6,
+   "five_per_w": 5.687,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 31,
+    "weekly": 6
+   }
+  }
  }
 ]
