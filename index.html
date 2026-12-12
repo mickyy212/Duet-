@@ -139,13 +139,8 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
 <section class="sec" id="install">
  <div class="eyebrow">Get it</div>
  <h2>Install <em>in two minutes</em></h2>
- <p class="lede">It works in Chrome or Edge on a computer, through Tampermonkey, a popular free extension that runs small scripts on websites.</p>
- <ol class="steps">
-  <li>Add <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> to your browser. Then right-click its icon → <b>Manage extension</b> → turn on <b>Allow User Scripts</b>.</li>
-  <li>Open <a href="https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js">the Duet Usage script</a> and click <b>Install</b>. The script keeps itself up to date.</li>
-  <li>Refresh claude.ai. The <b>Usage</b> box appears in the bottom-right corner. Send a prompt and watch the estimate, then the real cost.</li>
- </ol>
- <div class="note"><b style="color:var(--ink)">Want your own page like this one, showing only your prompts?</b> If you use Claude, paste this into any Claude chat and it will walk you through setting one up, free:<br><code>From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install</code><br>Now and then the box will remind you to save your measurements (<b>CSV</b> button) and hand them to Claude, which updates your page. That step is the only one that uses a little of your Claude usage, so the box only asks when there's enough new data to be worth it.</div>
+ <p class="lede">Paste this into any Claude chat. Claude walks you through the rest.</p>
+ <div class="panel" style="margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><code id="icmd" style="font-size:15px;padding:8px 12px">Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install</code><button id="icopy" style="font:600 14px var(--sans);padding:9px 16px;border-radius:6px;border:0;background:var(--sig);color:#04060a;cursor:pointer">Copy</button></div>
 </section>
 
 <footer>Duet Usage is free and runs entirely in your browser. Measured data on this page: <a href="browser-calibration/logger.csv">prompt measurements</a> and <a href="browser-calibration/logger-weekly.csv">weekly-limit readings</a> (numbers and fixed keywords only, no prompt text). Source code: <a href="https://github.com/mickyy212/Duet-">github.com/mickyy212/Duet-</a>. Sister tool: <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a>, which estimates how long a reply will take.</footer>
@@ -270,5 +265,6 @@ Promise.all(['browser-calibration/logger.csv', 'browser-calibration/logger-weekl
   $('upd').textContent = LG.length ? `${LG.filter(M.usable).length} prompts measured · newest ${last.date}` : 'no prompts measured yet';
   render();
 });
+$('icopy').addEventListener('click', () => { navigator.clipboard.writeText($('icmd').textContent).then(() => { $('icopy').textContent = 'Copied'; setTimeout(() => $('icopy').textContent = 'Copy', 1500); }); });
 </script>
 </body></html>
