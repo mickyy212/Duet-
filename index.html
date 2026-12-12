@@ -68,11 +68,26 @@ textarea:focus{outline:1px solid var(--sig)}
 .steps li::before{content:counter(s);position:absolute;left:16px;top:12px;font:400 28px/1 var(--serif);color:var(--sig)}
 code{font:13px var(--mono);background:var(--panel2);border:1px solid var(--rule);border-radius:4px;padding:1px 6px}
 .note{margin-top:16px;padding:16px 18px;border-left:2px solid var(--sig);background:var(--panel);border-radius:0 6px 6px 0;color:var(--dim);font-size:15px}
+/* tabs */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:56px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:rgba(4,6,10,.92);backdrop-filter:blur(6px);z-index:5}
+.tabs button{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);background:none;border:0;border-bottom:2px solid transparent;padding:16px 16px 14px;cursor:pointer}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--sig)}.tabs button.ctab{color:#ffd36e}.tabs button.ctab.on{border-bottom-color:#ffd36e}
+.tab{display:none}.tab.on{display:block}.tab>.sec:first-child{margin-top:48px}
+/* coin */
+.coinwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:48px;align-items:center;margin-top:48px}
+.coin{position:relative;aspect-ratio:1;max-width:380px;width:100%;justify-self:center}
+.coin svg{width:100%;height:100%;overflow:visible}
+.coin .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 70px}
+.coin .mid b{font:400 clamp(48px,6vw,84px)/1 var(--serif);color:#ffe7a8;text-shadow:0 0 24px rgba(255,211,110,.45)}
+.coin .mid span{font:600 11px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#d9b45a}
+.coinval{font:400 clamp(40px,5vw,64px)/1 var(--serif);color:#ffd36e}
+.tag{display:inline-block;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#ffd36e;border:1px solid rgba(255,211,110,.4);border-radius:99px;padding:3px 10px}
 footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-size:13px;color:var(--faint)}
-@media (max-width:860px){.hero,.grid2,.grid3,.pred,.finds{grid-template-columns:1fr}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.readouts div{border-bottom:1px solid var(--rule)}}
+.tabs button{padding:12px 10px}
+@media (max-width:860px){.coinwrap,.hero,.grid2,.grid3,.pred,.finds{grid-template-columns:1fr}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.readouts div{border-bottom:1px solid var(--rule)}}
 </style></head>
 <body><main>
-<div class="bar"><span>Duet Usage · for claude.ai</span><span class="live"><i></i><span id="upd">reading data…</span></span><span><a href="#how">How it works</a> · <a href="#try">Try it</a> · <a href="#install">Install</a> · <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a></span></div>
+<div class="bar"><span>Duet Usage · for claude.ai</span><span class="live"><i></i><span id="upd">reading data…</span></span><span><a href="#coin">Claude Coin</a> · <a href="#how">How it works</a> · <a href="#try">Try it</a> · <a href="#install">Install</a> · <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a></span></div>
 
 <section class="hero">
  <div>
@@ -93,7 +108,27 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
 </div>
 <p class="small dim" style="margin:12px 0 0">Costs are shown as a share of the 5-hour limit: 1% means one hundredth of it. "Inside the estimate" means the real cost fell within the range the estimate gave (to the nearest 0.1%, the step claude.ai reports in).</p>
 
-<section class="sec" id="how">
+<nav class="tabs" id="tabs"><button class="ctab" data-t="coin">Claude Coin</button><button data-t="how">How it works</button><button data-t="try">Try it</button><button data-t="accuracy">Accuracy</button><button data-t="findings">Findings</button><button data-t="install">Install</button></nav>
+<div class="tab" id="t-coin"><section>
+ <div class="coinwrap">
+  <div class="coin"><svg viewBox="0 0 200 200" id="csvg"></svg><div class="mid"><b id="cnum">?</b><span id="clab">value being measured</span></div></div>
+  <div>
+   <div class="eyebrow" style="color:#ffd36e">Claude Coin <span class="tag">coming soon</span></div>
+   <h2>What is a week of Claude <em style="color:#ffd36e">worth?</em></h2>
+   <p class="lede">A <b style="color:var(--ink)">Claude Coin</b> is a fixed amount of work: one standard action, done exactly the same way every time. Its value is how much of the weekly usage limit that action uses. Because the work never changes, the coin shows what a week of your plan actually buys, and whether that stays the same over time.</p>
+   <div style="margin-top:22px"><div class="coinval" id="cval">–</div><div class="small dim" id="cnote">First measurement coming soon. Until then the value is a placeholder.</div></div>
+  </div>
+ </div>
+ <div class="grid3 how">
+  <div class="panel"><div class="n" style="color:#ffd36e">1</div><h3>One standard action</h3><p>The same prompt, on the same plan and model, that makes Claude do a fair amount of work. It is repeated several times in a row so the total is large enough to measure precisely.</p></div>
+  <div class="panel"><div class="n" style="color:#ffd36e">2</div><h3>Read the weekly limit</h3><p>claude.ai shows weekly usage in steps of 0.1%. The reading before and after the batch, divided by the number of repeats, gives the value of one coin: say, 2.0% of a week.</p></div>
+  <div class="panel"><div class="n" style="color:#ffd36e">3</div><h3>Coins per week</h3><p>2.0% per coin means a week buys 50 coins. Measured again later, the same action shows whether a week still buys 50, or more, or fewer.</p></div>
+ </div>
+ <div class="note">Why it matters: usage limits are shown as percentages, so you can't easily tell if the size of the allowance itself changes. If the same coin later reads 2.2% instead of 2.0%, a full week would buy about 45 coins instead of 50: the week would hold about 10% less work, even though the meter still goes up to 100%. The coin makes that visible.</div>
+ <div class="panel" style="margin-top:16px"><div class="ph"><h3>Coin value over time</h3><span class="small dim" id="cplan">plan and model will be listed with each measurement</span></div><div id="chist"><div class="empty">No measurements yet. Each one will appear here with its date, plan and model.</div></div></div>
+</section>
+</div>
+<div class="tab" id="t-how"><section class="sec">
  <div class="eyebrow">How it works</div>
  <h2>Three steps, <em>all in your browser</em></h2>
  <div class="grid3 how">
@@ -102,9 +137,8 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
   <div class="panel"><div class="n">3</div><h3>It learns from you</h3><p>Each kind of prompt starts from typical costs. As you use it, your own prompts take over: after about four of a kind, they count for more than the starting estimate.</p></div>
  </div>
  <div class="note">Your prompt text never leaves your browser. The box only records numbers (cost, time, chat length) and a few fixed words that describe the prompt, such as "code" or "web". Measuring uses none of your Claude usage.</div>
-</section>
-
-<section class="sec" id="try">
+</section></div>
+<div class="tab" id="t-try"><section class="sec">
  <div class="eyebrow">Try it</div>
  <h2>Estimate <em>a prompt</em></h2>
  <p class="lede">Type or paste a prompt. This runs the same estimate as the box, using every prompt measured below. Nothing you type leaves this page.</p>
@@ -116,9 +150,8 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
  </div>
  <div class="panel" style="margin-top:16px;overflow-x:auto"><div class="ph"><h3>Every kind of prompt, as of today</h3><span class="small dim">updates with every new measurement</span></div>
   <table><thead><tr><th>Kind of prompt</th><th class="n">Measured</th><th class="n">Typical real cost</th><th class="n">Estimate now</th><th class="n">Range now</th><th class="n">Learned from you</th></tr></thead><tbody id="ukinds"></tbody></table></div>
-</section>
-
-<section class="sec">
+</section></div>
+<div class="tab" id="t-accuracy"><section class="sec">
  <div class="eyebrow">Accuracy</div>
  <h2>Every prompt, <em>against its estimate</em></h2>
  <p class="lede">One column per measured prompt, oldest on the left. The bar is the range the estimate gives for it, worked out from every other prompt but not that one, so it never gets to peek at the answer. The dot is what it really cost.</p>
@@ -127,21 +160,19 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
   <div class="panel"><div class="ph"><h3>Is it getting better?</h3><span class="small dim">higher is better</span></div><div id="evo1"></div><p class="small dim" style="margin:8px 0 0">Share of prompts that landed inside the estimate, counting only what was known at the time: each prompt is estimated from the ones before it, as the box would have. A rising line means it's learning.</p></div>
   <div class="panel"><div class="ph"><h3>Learning vs starting estimates</h3><span class="small dim">last 20 prompts, rolling</span></div><div id="evo2"></div><p class="small dim" style="margin:8px 0 0"><b style="color:var(--sig)">Blue</b>: the estimate learning from your prompts. <b style="color:var(--amber)">Amber</b>: the typical costs it starts from, never updated. The gap is what learning adds.</p></div>
  </div>
-</section>
-
-<section class="sec">
+</section></div>
+<div class="tab" id="t-findings"><section class="sec">
  <div class="eyebrow">What the measurements show</div>
  <h2>Things worth <em>knowing</em></h2>
  <p class="lede">Each card is worked out from the measured prompts every time this page loads, so the numbers move as new measurements come in.</p>
  <div class="finds" id="finds"></div>
-</section>
-
-<section class="sec" id="install">
+</section></div>
+<div class="tab" id="t-install"><section class="sec">
  <div class="eyebrow">Get it</div>
  <h2>Install <em>in two minutes</em></h2>
  <p class="lede">Paste this into any Claude chat. Claude walks you through the rest.</p>
  <div class="panel" style="margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><code id="icmd" style="font-size:15px;padding:8px 12px">Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install</code><button id="icopy" style="font:600 14px var(--sans);padding:9px 16px;border-radius:6px;border:0;background:var(--sig);color:#04060a;cursor:pointer">Copy</button></div>
-</section>
+</section></div>
 
 <footer>Duet Usage is free and runs entirely in your browser. Measured data on this page: <a href="browser-calibration/logger.csv">prompt measurements</a> and <a href="browser-calibration/logger-weekly.csv">weekly-limit readings</a> (numbers and fixed keywords only, no prompt text). Source code: <a href="https://github.com/mickyy212/Duet-">github.com/mickyy212/Duet-</a>. Sister tool: <a href="https://mickyy212.github.io/Duet-ETA/">Duet ETA</a>, which estimates how long a reply will take.</footer>
 </main>
@@ -258,6 +289,37 @@ function render() {
   findings(G, learn, start); kinds(); predict();
 }
 ['q', 'fu', 'ctx'].forEach(id => $(id).addEventListener('input', predict));
+// tabs: #coin #how #try #accuracy #findings #install
+const TABS = ['coin', 'how', 'try', 'accuracy', 'findings', 'install'];
+function showTab(t, scroll) {
+  if (!TABS.includes(t)) t = 'coin';
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.tab').forEach(d => d.classList.toggle('on', d.id === 't-' + t));
+  if (LG.length) render();
+  if (scroll) $('tabs').scrollIntoView({ behavior: 'smooth' });
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { history.replaceState(null, '', '#' + b.dataset.t); showTab(b.dataset.t); } });
+addEventListener('hashchange', () => showTab(location.hash.slice(1), true));
+document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const t = a.getAttribute('href').slice(1); if (TABS.includes(t)) { e.preventDefault(); history.replaceState(null, '', '#' + t); showTab(t, true); } }));
+showTab(location.hash.slice(1), !!location.hash);
+// Claude Coin: coin/coin.csv, one row per measurement (coin_pct = weekly % per coin)
+function coinSvg() {
+  let g = '<defs><radialGradient id="cg" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#fff1c4"/><stop offset=".45" stop-color="#f4c552"/><stop offset="1" stop-color="#a86f12"/></radialGradient><linearGradient id="ce" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#7a4d08"/></linearGradient></defs>';
+  g += '<circle cx="100" cy="100" r="96" fill="url(#ce)" style="filter:drop-shadow(0 0 18px rgba(255,200,90,.35))"/><circle cx="100" cy="100" r="86" fill="url(#cg)"/><circle cx="100" cy="100" r="78" fill="none" stroke="rgba(122,77,8,.55)" stroke-width="1.2" stroke-dasharray="2 3"/>';
+  for (let i = 0; i < 72; i++) { const a = i / 72 * 2 * Math.PI; g += `<line x1="${100 + 90 * Math.cos(a)}" y1="${100 + 90 * Math.sin(a)}" x2="${100 + 95 * Math.cos(a)}" y2="${100 + 95 * Math.sin(a)}" stroke="rgba(90,55,5,.5)" stroke-width="1"/>`; }
+  g += '<circle cx="100" cy="100" r="62" fill="rgba(60,35,0,.55)"/>';
+  $('csvg').innerHTML = g;
+}
+coinSvg();
+fetch('coin/coin.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(t => {
+  const C = t && t.trim().includes('\n') ? csv(t) : [];
+  if (!C.length) return;
+  const last = C[C.length - 1];
+  $('cnum').textContent = (+last.coin_pct).toFixed(1) + '%'; $('clab').textContent = 'of a week, per coin';
+  $('cval').textContent = `${(+last.coins_per_week || 100 / +last.coin_pct).toFixed(0)} coins per week`;
+  $('cnote').textContent = `Measured ${last.date} on ${last.plan} · ${last.model}, ${last.repeats} repeats of the standard action.`;
+  $('chist').innerHTML = `<table><thead><tr><th>Date</th><th>Plan</th><th>Model</th><th class="n">Repeats</th><th class="n">Per coin</th><th class="n">Coins per week</th></tr></thead><tbody>${C.slice().reverse().map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.plan)}</td><td>${esc(r.model)}</td><td class="n">${esc(r.repeats)}</td><td class="n">${(+r.coin_pct).toFixed(1)}%</td><td class="n">${(+r.coins_per_week || 100 / +r.coin_pct).toFixed(0)}</td></tr>`).join('')}</tbody></table>`;
+});
 addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTimeout(render, 200); });
 Promise.all(['browser-calibration/logger.csv', 'browser-calibration/logger-weekly.csv'].map(f => fetch(f + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => ''))).then(([a, b]) => {
   LG = a ? csv(a) : []; WK = b ? csv(b) : [];
