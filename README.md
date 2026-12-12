@@ -1,4 +1,6 @@
 # Duet usage log
+**Install the Duet usage logger for yourself:** tell any Claude session `From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install` (see [logger/INSTALL.md](logger/INSTALL.md)). It sets up the logger and your own blank usage repo.
+
 Usage measurements logged by Claude Duet (Goofy account) for Joey's Claude usage.
 - usage-log.csv: reading before/after each message (% of 5-hour and weekly limit)
 - test-runs.csv: the 12-10 test of 10 common game-dev tasks, guessed vs actual cost and time

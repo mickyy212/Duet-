@@ -2,6 +2,9 @@
 
 The goal of this repo: measure Claude usage per action, and **predict cost (% of the 5-hour limit) and time before a task, within a small margin of error**, focusing on the actions used most often.
 
+## Logger installer
+If the request is `Recall Duet Script Logger Install` (any Claude session, anyone's), follow `logger/INSTALL.md` only: skip the start-of-session steps and rules below, and never copy this repo's data.
+
 ## At the start of a session
 1. Read `handoff.md` (STANDING RULES + RESUME HERE), then `meter/README.md` (method v3).
 2. Make sure the dashboard is running: `GET http://127.0.0.1:3457/api/data`. If it isn't, start it detached so it outlives the session:

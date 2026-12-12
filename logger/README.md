@@ -4,7 +4,9 @@ A Tampermonkey userscript that logs the cost of every prompt sent on claude.ai, 
 
 ## Install
 
-1. Install Tampermonkey in Chrome.
+Easiest: tell Claude `From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install` ([INSTALL.md](INSTALL.md)). By hand:
+
+1. Install Tampermonkey in Chrome, then turn on **Allow User Scripts** (Tampermonkey icon → Manage extension; Chrome 138+).
 2. Open `logger/duet-logger.user.js` on GitHub, click **Raw**: Tampermonkey offers to install it.
 3. Open claude.ai. A small **Duet** box sits bottom right: the version, last turn's cost (A) and the row count.
 4. Check the box shows the newest version. From v0.1.2 Tampermonkey updates it by itself (`@updateURL`); for an older copy, reinstall from Raw once. GitHub's Raw page can lag ~5 min after a push.
