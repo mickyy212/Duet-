@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Claude usage</title>
+<meta name="description" content="What each claude.ai prompt cost (% of the 5-hour limit), the estimate shown before it, and the weekly rate. Logged by the Duet usage logger.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05070a;--panel:#0b1016;--panel2:#0f161f;--ink:#edf1f6;--dim:#8a95a8;--faint:#4a5568;--rule:#1b2532;
+ --sig:#5ef0ff;--hit:#5dffb0;--miss:#ff6b5e;
+ --serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,monospace;--sans:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:radial-gradient(900px 600px at 80% -10%,rgba(94,240,255,.11),transparent 60%),
+ linear-gradient(rgba(94,240,255,.03) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(94,240,255,.03) 1px,transparent 1px) 0 0/44px 44px;
+ mask-image:linear-gradient(#000 0,#000 55%,transparent 100%)}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 22px 80px}
+a{color:var(--sig)}.dim{color:var(--dim)}.small{font-size:13px}
+h1,h2,h3{margin:0;font-weight:400}
+h2{font:400 clamp(32px,4vw,50px)/1.04 var(--serif)}h1 em,h2 em{font-style:italic;color:var(--sig)}
+.sec{margin-top:84px}
+.eyebrow{font:600 11px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--sig);display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.eyebrow::before{content:"";width:28px;height:1px;background:var(--sig)}
+.lede{color:var(--dim);max-width:68ch;margin:12px 0 0}
+.bar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--rule);font:500 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.live{color:var(--hit)}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:48px;align-items:center;padding:56px 0 20px}
+.hero h1{font:400 clamp(42px,6vw,80px)/.98 var(--serif)}
+.hero .sub{font-size:18px;color:var(--dim);max-width:52ch;margin:22px 0 0}
+.gauge{position:relative;aspect-ratio:1;max-width:360px;width:100%;justify-self:center}
+.gauge svg{width:100%;height:100%}
+.gauge .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.gauge .mid b{font:400 clamp(60px,8vw,100px)/1 var(--serif)}
+.gauge .mid span{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.readouts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--rule);border-radius:4px;background:rgba(11,16,22,.75);margin-top:24px}
+.readouts div{padding:18px;border-right:1px solid var(--rule)}.readouts div:last-child{border-right:0}
+.readouts b{display:block;font:600 24px/1.1 var(--mono)}.readouts b small{font-size:12px;color:var(--dim);font-weight:400}
+.readouts span{display:block;font-size:12px;color:var(--dim);margin-top:6px;line-height:1.35}
+.panel{background:rgba(11,16,22,.85);border:1px solid var(--rule);border-radius:6px;padding:22px;margin-top:24px}
+.ph{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px}.ph h3{font:600 15px var(--sans)}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--dim)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+svg text{font:11px var(--mono);fill:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule)}
+td{padding:11px 12px;border-bottom:1px solid var(--rule)}td.n,th.n{text-align:right}td.n{font-family:var(--mono)}
+.pill{font:600 11px var(--mono);padding:2px 8px;border-radius:99px;border:1px solid var(--rule)}
+.empty{border:1px dashed var(--rule);border-radius:6px;padding:28px;color:var(--dim);text-align:center}
+footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-size:13px;color:var(--faint)}
+@media (max-width:860px){.hero{grid-template-columns:1fr}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.readouts div{border-bottom:1px solid var(--rule)}}
+</style></head>
+<body><main>
+<div class="bar"><span>Usage log</span><span class="live" id="upd">reading data…</span><span><a id="repo" href="#">repo</a> · <a href="https://github.com/mickyy212/Duet-">Duet</a></span></div>
+<section class="hero">
+ <div><div class="eyebrow">Every prompt, measured</div>
+  <h1>What my prompts <em>cost</em></h1>
+  <p class="sub">The Usage box on claude.ai shows an estimate when a prompt is sent, then logs what it really cost, as a share of the 5-hour limit. This page reads every logged turn live.</p></div>
+ <div class="gauge"><svg viewBox="0 0 200 200" id="gsvg"></svg><div class="mid"><b id="gnum">–</b><span>costs inside the estimate</span></div></div>
+</section>
+<div class="readouts">
+ <div><b id="r1">–</b><span>logged turns</span></div>
+ <div><b id="r2">–</b><span>median turn cost<br>(% of 5h)</span></div>
+ <div><b id="r3">–</b><span>5h used in all<br>logged turns</span></div>
+ <div><b id="r4">–</b><span>5h points per<br>weekly point</span></div>
+ <div><b id="r5">–</b><span>median miss of<br>the estimate</span></div>
+</div>
+<section class="sec"><div class="eyebrow">Every turn</div><h2>Each estimate, <em>against the cost</em></h2>
+ <p class="lede">The bar is the range the box showed at send, the dot is the real cost. Turns logged before the estimate existed (logger before v0.2.0) show the dot only.</p>
+ <div class="panel"><div class="ph"><h3>Estimate range vs real cost, % of the 5-hour limit</h3><div class="legend"><span><i style="background:#2b3a4c;border-radius:2px"></i>estimate</span><span><i style="background:var(--hit)"></i>inside</span><span><i style="background:var(--miss)"></i>outside</span><span><i style="background:var(--dim)"></i>no estimate</span></div></div><div id="pa"></div></div>
+</section>
+<section class="sec"><div class="eyebrow">By kind</div><h2>Which prompts <em>cost most</em></h2>
+ <p class="lede">Kinds come from fixed keywords and whether it was the chat's first turn, the same rules the box uses.</p>
+ <div class="panel" style="overflow-x:auto"><table id="kinds"><thead><tr><th>Kind</th><th class="n">Turns</th><th class="n">Median cost</th><th class="n">Largest</th><th class="n">Estimate in range</th></tr></thead><tbody></tbody></table></div>
+</section>
+<footer>Data: <a href="usage/logger.csv">usage/logger.csv</a> (numbers and fixed keywords only; no prompt text). Logger and method: <a href="https://github.com/mickyy212/Duet-">mickyy212/Duet-</a>.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id), TOL = 0.05;
+const pf = x => x == null || !isFinite(x) ? '–' : `${(+x).toFixed(+x < 1 ? 2 : 1)}%`;
+// own repo link, from the github.io address (owner.github.io/repo/)
+(() => { const o = location.hostname.split('.')[0], r = location.pathname.split('/').filter(Boolean)[0];
+  $('repo').href = /github\.io$/.test(location.hostname) && r ? `https://github.com/${o}/${r}` : 'https://github.com/'; })();
+function kind(r) {
+  if (r.est_kind) return r.est_kind;
+  const v = new Set((r.verbs || '').split(' ').filter(Boolean)), first = r.turn === '1';
+  if (v.has('build') || v.has('film')) return v.has('film') ? 'motion' : 'build';
+  if (v.has('artifact')) return 'artifact'; if (v.has('web')) return 'web'; if (v.has('code')) return 'code';
+  if (v.has('repo') || v.has('resume')) return first ? 'repo_open' : 'read'; if (v.has('recall')) return 'recall';
+  return first ? 'short' : 'followup';
+}
+const csv = t => { const L = t.trim().split(/\r?\n/), h = L[0].split(','); return L.slice(1).filter(Boolean).map(l => { const v = l.split(','); return Object.fromEntries(h.map((k, i) => [k, v[i] ?? ''])); }); };
+const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const usable = r => r.cost !== '' && r.reset === '0' && !/cut=1/.test(r.tags);
+const hasEst = r => r.est_pct !== undefined && r.est_pct !== '';
+const inR = r => +r.cost >= +r.est_lo - TOL && +r.cost <= +r.est_hi + TOL;
+function gauge(v) {
+  const r = 84, c = 2 * Math.PI * r;
+  $('gsvg').innerHTML = `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#1b2532" stroke-width="10"/>` + (v == null ? '' :
+    `<circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--sig)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * v} ${c}" transform="rotate(-90 100 100)"/>`);
+  $('gnum').textContent = v == null ? '–' : Math.round(v * 100) + '%';
+}
+function weeklyRate(R) {  // 5h used ÷ weekly rise over the longest stretch without a 5h reset
+  R = R.filter(r => r.w_before !== '' && r.before !== '' && r.after !== '' && r.w_before !== undefined).sort((a, b) => a.id.localeCompare(b.id));
+  let best = null, s = 0;
+  for (let i = 1; i <= R.length; i++) {
+    if (i === R.length || +R[i].before < +R[i - 1].after - 5) {
+      const a = R[s], b = R[i - 1], f = +b.after - +a.before, w = +(b.w_after || b.w_before) - +a.w_before;
+      if (w >= 1 && (!best || w > best.w)) best = { f, w }; s = i;
+    }
+  }
+  return best ? best.f / best.w : null;
+}
+function chart(R) {
+  const el = $('pa'), u = R.filter(usable);
+  if (!u.length) { el.innerHTML = '<div class="empty">No turns logged yet. Send a few prompts on claude.ai, click CSV in the Usage box, and give it to Claude: "import my Duet export".</div>'; return; }
+  const W = el.clientWidth || 800, H = 300, L = 46, Rm = 10, T = 10, B = 24;
+  const top = Math.max(0.5, ...u.map(r => Math.max(+r.cost, hasEst(r) ? +r.est_hi : 0))) * 1.1;
+  const y = v => T + (H - T - B) * (1 - Math.sqrt(Math.max(0, v) / top)), bw = (W - L - Rm) / u.length, x = i => L + bw * (i + .5);
+  let g = '';
+  for (const t of [0, 0.1, 0.5, 1, 2, 5, 10]) if (t <= top) g += `<line x1="${L}" x2="${W - Rm}" y1="${y(t)}" y2="${y(t)}" stroke="#141c27"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${t}%</text>`;
+  u.forEach((r, i) => {
+    const e = hasEst(r), w = Math.max(2, Math.min(14, bw * .6)), col = !e ? 'var(--dim)' : inR(r) ? 'var(--hit)' : 'var(--miss)';
+    if (e) g += `<rect x="${x(i) - w / 2}" y="${y(+r.est_hi)}" width="${w}" height="${Math.max(2, y(+r.est_lo) - y(+r.est_hi))}" rx="2" fill="#2b3a4c"/>`;
+    g += `<circle cx="${x(i)}" cy="${y(+r.cost)}" r="${Math.max(2.5, Math.min(5, bw * .3))}" fill="${col}"><title>${r.date} ${r.time} · ${kind(r)} · cost ${pf(r.cost)}${e ? ` · est ${pf(r.est_pct)} [${pf(r.est_lo)}–${pf(r.est_hi)}]` : ''}</title></circle>`;
+  });
+  g += `<text x="${L}" y="${H - 4}">oldest</text><text x="${W - Rm}" y="${H - 4}" text-anchor="end">newest</text>`;
+  el.innerHTML = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+function render(R) {
+  const u = R.filter(usable), e = u.filter(hasEst), costs = u.map(r => +r.cost);
+  gauge(e.length ? e.filter(inR).length / e.length : null);
+  $('r1').textContent = u.length; $('r2').textContent = pf(med(costs)); $('r3').textContent = pf(costs.reduce((a, b) => a + b, 0));
+  const wr = weeklyRate(R); $('r4').textContent = wr ? wr.toFixed(1) : '–';
+  $('r5').textContent = e.length ? pf(med(e.map(r => Math.abs(+r.cost - +r.est_pct)))) : '–';
+  chart(R);
+  const by = {}; for (const r of u) (by[kind(r)] = by[kind(r)] || []).push(r);
+  const tb = document.querySelector('#kinds tbody'); tb.innerHTML = '';
+  Object.entries(by).sort((a, b) => med(b[1].map(r => +r.cost)) - med(a[1].map(r => +r.cost))).forEach(([k, rs]) => {
+    const c = rs.map(r => +r.cost), ee = rs.filter(hasEst);
+    tb.insertAdjacentHTML('beforeend', `<tr><td><span class="pill">${k}</span></td><td class="n">${rs.length}</td><td class="n">${pf(med(c))}</td><td class="n">${pf(Math.max(...c))}</td><td class="n">${ee.length ? Math.round(ee.filter(inR).length / ee.length * 100) + '%' : '–'}</td></tr>`);
+  });
+  if (!u.length) tb.innerHTML = '<tr><td colspan="5" class="dim">No turns yet.</td></tr>';
+}
+let ROWS = [];
+fetch('usage/logger.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(t => {
+  ROWS = t && t.trim().includes('\n') ? csv(t) : [];
+  const last = ROWS[ROWS.length - 1];
+  $('upd').textContent = ROWS.length ? `${ROWS.length} turns · newest ${last.date} ${last.time}` : 'no turns logged yet';
+  render(ROWS);
+}).catch(() => { $('upd').textContent = 'data not found'; render([]); });
+addEventListener('resize', () => { clearTimeout(window.__r); window.__r = setTimeout(() => chart(ROWS), 150); });
+</script>
+</body></html>

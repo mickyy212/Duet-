@@ -1,7 +1,8 @@
 // Build a blank "own usage repo" kit from the current Duet code: no prior rows, nothing of Joey's data.
 //   node logger/make-kit.js <empty-or-new-folder>
 // The folder gets: logger/import.js + score.js (data path set to usage/), logger/README.md, meter/predict.js,
-// an empty usage/ folder, README.md, CLAUDE.md (rules for any Claude session in that repo), .gitignore, KIT.txt.
+// an empty usage/ folder, index.html (the GitHub Pages page, from logger/kit-page.html), README.md,
+// CLAUDE.md (rules for any Claude session in that repo), .gitignore, KIT.txt.
 // See logger/INSTALL.md ("Recall Duet Script Logger Install").
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 const out = process.argv[2];
@@ -23,12 +24,15 @@ put('logger/score.js', toUsage(read('logger/score.js')));
 put('logger/README.md', toUsage(read('logger/README.md')));
 put('meter/predict.js', read('meter/predict.js'));
 put('usage/.gitkeep', '');
+put('index.html', read('logger/kit-page.html'));
 put('.gitignore', '# prompt texts from the logger are PRIVATE: never commit them\nduet-texts-PRIVATE-*.json\n*.PRIVATE.json\nnode_modules/\n');
 put('KIT.txt', `Built from github.com/mickyy212/Duet- at ${commit}, logger v${ver}, ${new Date().toISOString().slice(0, 10)}.\n`);
 put('README.md', `# My Claude usage log
 
 Cost of each prompt I send on claude.ai (% of the 5-hour limit), logged by the Duet logger.
 Kit from [mickyy212/Duet-](https://github.com/mickyy212/Duet-) (see KIT.txt). Starts empty: every row here is mine.
+
+**My page:** \`https://<owner>.github.io/<repo>/\` (GitHub Pages from \`main\`, root). It reads \`usage/logger.csv\` live: estimate vs real cost per turn, cost by kind, the 5h→weekly rate.
 
 ## Logger
 Tampermonkey userscript, installed from ${RAW}
@@ -52,9 +56,12 @@ This is the user's own Claude usage log (Duet logger kit). Only the user's rows 
 3. Commit \`usage/\` with a short message and push. Ask before the first push in a session unless the user said "permission granted".
 4. Reply in a few lines: rows added, total rows, and score.js's in-range %.
 
+## "my page link" / "where's my page"
+The page is \`https://<owner>.github.io/<repo>/\` (owner and repo from \`git remote get-url origin\`). Check it loads. If it 404s: GitHub Pages is off (turn it on: Settings → Pages → Deploy from a branch → \`main\` / root; free only for public repos), or it's still building (first build takes about a minute). Give the link in your reply.
+
 ## Rules
 - Never commit a \`duet-texts-PRIVATE-*.json\` file or any prompt text.
-- Keep the repo private unless the user asks otherwise.
+- Public or private is the user's choice: the page needs public (free Pages); rows hold numbers and fixed keywords only.
 - Logger problems or a newer version: say \`From Repo: https://github.com/mickyy212/Duet- Recall Duet Script Logger Install\` (option 4).
 `);
 console.log(`kit written to ${OUT} (logger v${ver}, Duet ${commit}), no data rows.`);
