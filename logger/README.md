@@ -29,8 +29,8 @@ Usage before (at send) and after (3 s and 12 s after the reply ends; `late_delta
 
 Run it beside tracker mode for one session: logger and tracker should agree within 0.1 pts on 10 turns. Tracker readings land inside the logger's gaps, so compare the logger's `cost` with the tracker's A minus its reading step.
 
-## Known limits (v0.1)
+## Known limits (v0.1.1)
 
 - Page selectors (send button, stop button, reply container, model name) are guesses at claude.ai's current markup; if `steps_est`, `model` or `secs` look wrong in the first rows, they need a fix.
 - Only prompts sent from this browser are logged. Use on other devices shows up as `other_usage`, not as rows.
-- Prompts sent while a reply is still running are not logged (one turn at a time).
+- A prompt sent while the previous turn is still being logged cuts that turn short: it takes its after-reading at once and gets the tag `cut=1` (its `late_delta` is empty). v0.1.0 dropped such prompts.

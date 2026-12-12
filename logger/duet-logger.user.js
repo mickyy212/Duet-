@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.0
+// @version      0.1.1
 // @description  Logs the cost of every claude.ai prompt (5h usage before/after, chat size, pause, steps, reply size). No Claude steps, no usage.
 // @match        https://claude.ai/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
 
 (() => {
   'use strict';
-  const V = '0.1.0';
+  const V = '0.1.1';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -76,13 +76,13 @@
     const form = box.closest('fieldset, form') || box.parentElement?.parentElement?.parentElement;
     return form ? form.querySelectorAll('[data-testid*="file" i], [data-testid*="attachment" i], img[alt]').length : 0;
   };
-  function lastReply() {
-    const all = document.querySelectorAll('[data-is-streaming], .font-claude-message, [data-testid="assistant-message"]');
-    return all[all.length - 1] || null;
-  }
+  const replies = () => document.querySelectorAll('[data-is-streaming], .font-claude-message, [data-testid="assistant-message"]');
+  // at = index of this turn's reply (replies before the send = n0); -1 = newest
+  function lastReply(at = -1) { const all = replies(); return (at < 0 ? all[all.length - 1] : all[at]) || null; }
   const TOOL_LINE = /^(used|ran|read|searched|fetched|created|edited|wrote|viewed|loaded|called|navigat|clicked|took|opened|published|copied|listed)\b/i;
-  function replyStats() {
-    const el = lastReply(); if (!el) return { chars: 0, steps: '', artifact: 0 };
+  const replyStats = () => replyStatsAt(-1);
+  function replyStatsAt(at) {
+    const el = lastReply(at); if (!el) return { chars: 0, steps: '', artifact: 0 };
     const lines = el.innerText.split('\n').map(s => s.trim()).filter(Boolean);
     const toolLines = lines.filter(l => l.length < 120 && TOOL_LINE.test(l)).length;
     const toolEls = el.querySelectorAll('[data-testid*="tool" i]').length;
@@ -98,11 +98,17 @@
   });
 
   // ---------- one turn ----------
-  let busy = false, lastAfter = null;
+  // v0.1.1: a send during a turn no longer gets dropped. It cuts the running turn short
+  // (that turn takes its after-reading now and is tagged cut=1), then logs as its own turn.
+  let busy = false, lastAfter = null, cut = null, wasCut = false;
+  const wait = ms => new Promise(res => { const t = setTimeout(res, Math.max(0, ms)); cut = () => { clearTimeout(t); wasCut = true; res(); }; });
   async function onSend(text) {
-    if (busy || !text.trim()) return;
-    busy = true;
-    const t0 = Date.now(), chat = hash(chatId()), feats = features(text);
+    if (!text.trim()) return;
+    const t0 = Date.now(), attach = lastAttach;
+    if (busy) { wasCut = true; if (cut) cut(); while (busy) await sleep(50); }
+    busy = true; wasCut = false; cut = null; paint(null, true);
+    const n0 = replies().length;
+    const chat = hash(chatId()), feats = features(text);
     const ctx = Math.round(START_CTX_K + chatChars() / 4000);
     const prev = state.lastSend[chat];
     const pause = prev ? (t0 - prev) / 60000 : '';
@@ -118,12 +124,17 @@
         else if (seen || Date.now() - started > 20_000) { quietSince ||= Date.now(); if (Date.now() - quietSince > 3_000) { clearInterval(iv); res(); } }
         if (Date.now() - started > 30 * 60_000) { clearInterval(iv); res(); }  // 30-min cap
       }, 500);
+      cut = () => { wasCut = true; clearInterval(iv); res(); };
     });
     const secs = Math.round((Date.now() - t0) / 1000);
     const reads = [];
-    for (const w of AFTER_WAITS) { await sleep(w - (reads.length ? AFTER_WAITS[reads.length - 1] : 0)); reads.push(await reading()); }
+    for (const w of AFTER_WAITS) {
+      if (!wasCut) await wait(w - (reads.length ? AFTER_WAITS[reads.length - 1] : 0));
+      reads.push(await reading());
+      if (wasCut) break;  // cut short: one reading now, before the next prompt's cost lands
+    }
     const after = reads[reads.length - 1], early = reads[0];
-    const rs = replyStats();
+    const rs = wasCut ? replyStatsAt(n0) : replyStats();
     if (chatId() !== 'new') { /* a new chat gets its id once sent */ }
     const chatNow = hash(chatId());
     state.turns[chatNow] = (state.turns[chatNow] || 0) + 1;
@@ -138,12 +149,13 @@
       before: before ? before.pct : '', after: after ? after.pct : '',
       cost: before && after && !reset ? +(after.pct - before.pct).toFixed(2) : '',
       late_delta: early && after ? +(after.pct - early.pct).toFixed(2) : '',
-      secs, steps_est: rs.steps, reply_chars: rs.chars, artifact: rs.artifact, attachments: lastAttach,
-      ...feats, other_usage: idleMoved ? 1 : 0, reset, tags: get('tags', ''),
+      secs, steps_est: rs.steps, reply_chars: rs.chars, artifact: rs.artifact, attachments: attach,
+      ...feats, other_usage: idleMoved ? 1 : 0, reset,
+      tags: [get('tags', ''), wasCut ? 'cut=1' : ''].filter(Boolean).join(';'),
     };
     const all = rows(); all.push(row); set('rows', all);
     const tx = texts(); tx[row.id] = text; set('texts', tx);
-    lastAfter = after; busy = false; paint(row);
+    lastAfter = after; cut = null; busy = false; paint(row);
   }
   const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
 
@@ -178,7 +190,9 @@
     try { GM_download({ url, name }); } catch { const a = Object.assign(document.createElement('a'), { href: url, download: name }); a.click(); }
   }
   let panel;
-  function paint(last) {
+  let lastRow = null;
+  function paint(last, logging) {
+    if (last) lastRow = last; else last = lastRow;
     if (!panel) {
       panel = document.createElement('div');
       panel.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;font:12px/1.4 system-ui;background:#1d1d1b;color:#eee;border-radius:8px;padding:6px 9px;opacity:.85;max-width:260px';
@@ -186,7 +200,8 @@
     }
     const n = rows().length;
     const a = last ? (last.cost === '' ? (last.reset ? 'reset' : '?') : `A ${last.cost}%`) : '';
-    panel.innerHTML = `<b>Duet</b> ${a} <span style="opacity:.6">· ${n} rows</span>
+    const st = logging || busy ? ' <span style="color:#f5c26b">● logging…</span>' : '';
+    panel.innerHTML = `<b>Duet</b> ${a} <span style="opacity:.6">· ${n} rows</span>${st}
       <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
       <button data-a="csv">CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
     panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:11px system-ui;padding:1px 6px;border-radius:4px;border:0;cursor:pointer'; });
