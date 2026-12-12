@@ -1,84 +1,16 @@
 [
  {
-  "commit": "1b8f166",
-  "time": "2026-12-12T01:46:02-05:00",
-  "label": "batches.json: add 1kxc13 part 2",
+  "commit": "907710c",
+  "time": "2026-12-12T02:54:02-05:00",
+  "label": "Logger v0.1.7: cut turn finds its own reply after several quick sends; no overlapping costs on cut turns",
   "milestone": null,
-  "first_label": "batches.json: add 1kxc13 part 2",
+  "first_label": "Logger v0.1.7: cut turn finds its own reply after several quick sends; no overlapping costs on cut turns",
   "kind": "logger",
   "added": {
    "results": 113,
    "tracker": 6,
-   "logger": 31,
+   "logger": 46,
    "weekly": 6
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 31,
-   "chats": 5,
-   "clean": 23,
-   "first_turn": 0.7,
-   "followup": 0.1,
-   "ticks": 6,
-   "five_per_w": 5.687,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 31,
-    "weekly": 6
-   }
-  }
- },
- {
-  "commit": "a465f0d",
-  "time": "2026-12-12T02:37:03-05:00",
-  "label": "logger: chat 1kxc13 export part 3 (11 turns, 01:46-02:34)",
-  "milestone": null,
-  "first_label": "logger: chat 1kxc13 export part 3 (11 turns, 01:46-02:34)",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 11,
-   "weekly": 0
-  },
-  "after": {
-   "units": 45,
-   "in_range": 0.733,
-   "mae": 0.487,
-   "mae10": 0.89,
-   "tracker": 5,
-   "logger": 42,
-   "chats": 5,
-   "clean": 31,
-   "first_turn": 0.7,
-   "followup": 0.1,
-   "ticks": 6,
-   "five_per_w": 5.687,
-   "rows": {
-    "results": 113,
-    "tracker": 6,
-    "logger": 42,
-    "weekly": 6
-   }
-  }
- },
- {
-  "commit": "24d047f",
-  "time": "2026-12-12T02:49:29-05:00",
-  "label": "Logger v0.1.6: queued sends in order, before-reading at send; predictor refit on 30 real follow-ups (59% -> 76% on real prompts)",
-  "milestone": null,
-  "first_label": "Logger v0.1.6: queued sends in order, before-reading at send; predictor refit on 30 real follow-ups (59% -> 76% on real prompts)",
-  "kind": "logger",
-  "added": {
-   "results": 0,
-   "tracker": 0,
-   "logger": 4,
-   "weekly": 0
   },
   "after": {
    "units": 45,
@@ -97,6 +29,40 @@
     "results": 113,
     "tracker": 6,
     "logger": 46,
+    "weekly": 6
+   }
+  }
+ },
+ {
+  "commit": null,
+  "time": "2026-12-12T07:56:58.643Z",
+  "label": "logger export 4: rows 23-29 + 1pi3tk/1",
+  "milestone": null,
+  "first_label": "logger export 4: rows 23-29 + 1pi3tk/1",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 8,
+   "weekly": 0
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 54,
+   "chats": 6,
+   "clean": 31,
+   "first_turn": 0.6,
+   "followup": 0.2,
+   "ticks": 6,
+   "five_per_w": 5.687,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 54,
     "weekly": 6
    }
   }
