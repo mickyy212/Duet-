@@ -19,6 +19,10 @@ Usage before (at send) and after (3 s and 12 s after the reply ends; `late_delta
 
 The **Usage** box looks like the ETA box. While a turn logs it shows `est 0.2% (0.0%–0.6%, followup)`; after it, `last: 0.1% vs est 0.2%` in green (**in range**) or red (**out of range**, ±0.05 tolerance as in score.js; cut turns say `cut`). From v0.3.0 the estimate comes from `logger/usage-model.js`, the same model as the site's predictor: score.js's kinds, a measured prior per kind, pulled toward this browser's own logged turns of that kind (weight n/(n+4); range = 20th–80th percentile, blended, at least ±0.1). The box says `from N of yours` once it has learned from your turns. Edit `usage-model.js`, then run `node logger/sync.js` to copy it into the userscript, and bump `@version` and `V`. (v0.2.x used `browser-calibration/logger-fit.json`, re-read from the repo hourly.) Each row keeps it: `est_pct`, `est_lo`, `est_hi`, `est_kind`. From v0.2.1 the box also shows the turn's weekly cost, `≈W +0.02%` = cost ÷ the 5h-per-weekly-point rate (from one long span in this browser (5h used ÷ weekly rise, once weekly has risen 1 point; hover shows it and its range), else Duet's measured 6.1).
 
+## Import reminder (v0.3.1)
+
+Imports are the only step that uses Claude usage, so the box asks for one only when it's worth it: an amber **Import due** line appears after 25 turns since the last **CSV** export, or after 5+ turns once a day has passed. Clicking **CSV** resets the count; **later** hides it for 6 hours. The header shows `N since export`.
+
 ## Weekly track (v0.1.3)
 
 Weekly usage is logged separately from the 5h cost. Every reading (before and after each turn, plus the idle poll each minute) adds the 5h usage spent since the last reading to a running tally, counting a new 5h window from 0 after a reset. When the weekly figure changes, one row goes into the weekly log, and the tally starts again:

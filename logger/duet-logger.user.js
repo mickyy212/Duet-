@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.3.0
+// @version      0.3.1
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,7 +20,7 @@
 
 (() => {
   'use strict';
-  const V = '0.3.0';
+  const V = '0.3.1';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -459,6 +459,17 @@
     return { r: W_RATE_DEFAULT, own: false };
   }
   const fmtW = x => x >= 0.095 ? x.toFixed(1) : x >= 0.0095 ? x.toFixed(2) : x > 0 ? '<0.01' : '0';
+  // v0.3.1: import reminder. Imports are the only step that uses Claude usage, so the box asks for one only
+  // when it is worth it: 25+ turns since the last CSV export, or 5+ turns and a day since. 'later' snoozes 6 h.
+  const IMPORT_TURNS = 25, IMPORT_MIN = 5, IMPORT_DAY_MS = 24 * 3600_000, SNOOZE_MS = 6 * 3600_000;
+  function importInfo() {
+    const n = rows().length;
+    let ex = get('exported', null);
+    if (!ex || ex.n > n) { ex = { n, at: Date.now(), snooze: 0 }; set('exported', ex); }  // first run, or after clear
+    const fresh = n - ex.n, age = Date.now() - ex.at;
+    const due = (fresh >= IMPORT_TURNS || (fresh >= IMPORT_MIN && age >= IMPORT_DAY_MS)) && Date.now() > (ex.snooze || 0);
+    return { fresh, due };
+  }
   function paint(last, logging) {
     if (last) lastRow = last; else last = lastRow;
     if (!panel) {
@@ -480,7 +491,9 @@
       const wc = last.cost !== '' && +last.cost >= 0 ? ` <span style="opacity:.6" title="${(() => { const w = wRate(); return w.own ? `rate ${w.r.toFixed(2)} (${w.lo.toFixed(2)}–${w.hi.toFixed(2)}) 5h pts per weekly pt, measured here` : 'rate 6.1 5h pts per weekly pt (Duet default until weekly rises 1 pt here)'; })()}">· ≈W +${fmtW(+last.cost / wRate().r)}%</span>` : '';
       line = `<div>last: <b>${a}</b>${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtP(last.est_pct)}` : ''} ${tag}${wc}</div>`;
     }
-    panel.innerHTML = `<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows</span>${w}${line}
+    const im = importInfo();
+    const rem = im.due ? `<div style="color:#ffb547;margin-top:2px">Import due: ${im.fresh} new turns. Click <b>CSV</b> + <b>weekly CSV</b>, then in a fresh chat say "import my Duet export". <button data-a="later">later</button></div>` : '';
+    panel.innerHTML = `<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows · ${im.fresh} since export</span>${w}${line}${rem}
       <div style="margin-top:2px;display:flex;gap:3px;flex-wrap:nowrap">
       <button data-a="csv">CSV</button><button data-a="wcsv">weekly CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
     panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:9px system-ui;padding:0 4px;border-radius:4px;border:0;cursor:pointer'; });
@@ -488,7 +501,8 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || !panel || !panel.contains(b)) return;
     const stamp = new Date().toISOString().slice(0, 10);
-    if (b.dataset.a === 'csv') download(`duet-logger-${stamp}.csv`, toCsv(rows()), 'text/csv');
+    if (b.dataset.a === 'csv') { download(`duet-logger-${stamp}.csv`, toCsv(rows()), 'text/csv'); set('exported', { n: rows().length, at: Date.now(), snooze: 0 }); }
+    if (b.dataset.a === 'later') { const ex = get('exported', {}); ex.snooze = Date.now() + SNOOZE_MS; set('exported', ex); }
     if (b.dataset.a === 'wcsv') download(`duet-weekly-${stamp}.csv`, toCsv(wrows(), WCOLS), 'text/csv');
     if (b.dataset.a === 'text') download(`duet-texts-PRIVATE-${stamp}.json`, JSON.stringify(texts(), null, 1), 'application/json');
     if (b.dataset.a === 'tags') {
