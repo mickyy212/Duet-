@@ -115,7 +115,7 @@ The logger is the only piece needed to start, and it costs no usage once running
 
 Decisions for Joey:
 
-- [ ] Userscript (quick, Tampermonkey) or a proper Chrome extension (cleaner, more work)?
-- [ ] Keep prompt text locally for nearest-prompt matching, or features only?
-- [ ] Weekly usage budget for planned test runs (suggest 10% of one 5-hour window)?
-- [ ] Logger rows pushed to the repo, or kept in an artifact database?
+- [x] Userscript (quick, Tampermonkey) or a proper Chrome extension (cleaner, more work)? **Userscript** (Joey, 2026-12-12)
+- [x] Keep prompt text locally for nearest-prompt matching, or features only? **Keep locally** (never in the repo)
+- [x] Weekly usage budget for planned test runs (suggest 10% of one 5-hour window)? **10% of one 5h window**
+- [x] Logger rows pushed to the repo, or kept in an artifact database? **Pushed to the repo** (browser-calibration/logger.csv, checked by logger/import.js)
