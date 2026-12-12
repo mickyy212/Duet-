@@ -111,21 +111,21 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--rule);font-si
 <nav class="tabs" id="tabs"><button class="ctab" data-t="coin">Claude Coin</button><button data-t="how">How it works</button><button data-t="try">Try it</button><button data-t="accuracy">Accuracy</button><button data-t="findings">Findings</button><button data-t="install">Install</button></nav>
 <div class="tab" id="t-coin"><section>
  <div class="coinwrap">
-  <div class="coin"><svg viewBox="0 0 200 200" id="csvg"></svg><div class="mid"><b id="cnum">?</b><span id="clab">value being measured</span></div></div>
+  <div class="coin"><svg viewBox="0 0 200 200" id="csvg"></svg><div class="mid"><b id="cnum">?</b><span id="clab">Claude Pro · Opus 5.5<br>value being measured</span></div></div>
   <div>
-   <div class="eyebrow" style="color:#ffd36e">Claude Coin <span class="tag">coming soon</span></div>
-   <h2>What is a week of Claude <em style="color:#ffd36e">worth?</em></h2>
-   <p class="lede">A <b style="color:var(--ink)">Claude Coin</b> is a fixed amount of work: one standard action, done exactly the same way every time. Its value is how much of the weekly usage limit that action uses. Because the work never changes, the coin shows what a week of your plan actually buys, and whether that stays the same over time.</p>
+   <div class="eyebrow" style="color:#ffd36e">Claude Coin <span class="tag">coming soon</span> <span class="tag">Claude Pro · Opus 5.5</span></div>
+   <h2>What is a week of Claude Pro <em style="color:#ffd36e">worth?</em></h2>
+   <p class="lede">A <b style="color:var(--ink)">Claude Coin</b> is a fixed amount of work: one standard action, done exactly the same way every time. Its value is how much of the weekly usage limit that action uses. The coin is measured on a <b style="color:var(--ink)">Claude Pro</b> plan using the <b style="color:var(--ink)">Opus 5.5</b> model; other plans and models have different limits, so their coins aren't comparable. Because the work never changes, the coin shows what a week of your plan actually buys, and whether that stays the same over time.</p>
    <div style="margin-top:22px"><div class="coinval" id="cval">–</div><div class="small dim" id="cnote">First measurement coming soon. Until then the value is a placeholder.</div></div>
   </div>
  </div>
  <div class="grid3 how">
-  <div class="panel"><div class="n" style="color:#ffd36e">1</div><h3>One standard action</h3><p>The same prompt, on the same plan and model, that makes Claude do a fair amount of work. It is repeated several times in a row so the total is large enough to measure precisely.</p></div>
-  <div class="panel"><div class="n" style="color:#ffd36e">2</div><h3>Read the weekly limit</h3><p>claude.ai shows weekly usage in steps of 0.1%. The reading before and after the batch, divided by the number of repeats, gives the value of one coin: say, 2.0% of a week.</p></div>
-  <div class="panel"><div class="n" style="color:#ffd36e">3</div><h3>Coins per week</h3><p>2.0% per coin means a week buys 50 coins. Measured again later, the same action shows whether a week still buys 50, or more, or fewer.</p></div>
+  <div class="panel"><div class="n" style="color:#ffd36e">1</div><h3>One standard action</h3><p>The same prompt, always on Claude Pro with Opus 5.5, that makes Claude do a fair amount of work. It is repeated several times in a row so the total is large enough to measure precisely.</p></div>
+  <div class="panel"><div class="n" style="color:#ffd36e">2</div><h3>Read the weekly limit</h3><p>claude.ai shows weekly usage in steps of 0.1%. The reading before and after the batch, divided by the number of repeats, gives the value of one coin: say, 2.0% of a Claude Pro week.</p></div>
+  <div class="panel"><div class="n" style="color:#ffd36e">3</div><h3>Coins per week</h3><p>2.0% per coin means a Claude Pro week buys 50 coins. Measured again later, the same action shows whether a week still buys 50, or more, or fewer.</p></div>
  </div>
  <div class="note">Why it matters: usage limits are shown as percentages, so you can't easily tell if the size of the allowance itself changes. If the same coin later reads 2.2% instead of 2.0%, a full week would buy about 45 coins instead of 50: the week would hold about 10% less work, even though the meter still goes up to 100%. The coin makes that visible.</div>
- <div class="panel" style="margin-top:16px"><div class="ph"><h3>Coin value over time</h3><span class="small dim" id="cplan">plan and model will be listed with each measurement</span></div><div id="chist"><div class="empty">No measurements yet. Each one will appear here with its date, plan and model.</div></div></div>
+ <div class="panel" style="margin-top:16px"><div class="ph"><h3>Coin value over time</h3><span class="small dim" id="cplan">Claude Pro · Opus 5.5</span></div><div id="chist"><div class="empty">No measurements yet. Each one will appear here with its date, plan and model.</div></div></div>
 </section>
 </div>
 <div class="tab" id="t-how"><section class="sec">
@@ -315,7 +315,7 @@ fetch('coin/coin.csv?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(t =>
   const C = t && t.trim().includes('\n') ? csv(t) : [];
   if (!C.length) return;
   const last = C[C.length - 1];
-  $('cnum').textContent = (+last.coin_pct).toFixed(1) + '%'; $('clab').textContent = 'of a week, per coin';
+  $('cnum').textContent = (+last.coin_pct).toFixed(1) + '%'; $('clab').innerHTML = 'of a Claude Pro week<br>per coin · Opus 5.5';
   $('cval').textContent = `${(+last.coins_per_week || 100 / +last.coin_pct).toFixed(0)} coins per week`;
   $('cnote').textContent = `Measured ${last.date} on ${last.plan} · ${last.model}, ${last.repeats} repeats of the standard action.`;
   $('chist').innerHTML = `<table><thead><tr><th>Date</th><th>Plan</th><th>Model</th><th class="n">Repeats</th><th class="n">Per coin</th><th class="n">Coins per week</th></tr></thead><tbody>${C.slice().reverse().map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.plan)}</td><td>${esc(r.model)}</td><td class="n">${esc(r.repeats)}</td><td class="n">${(+r.coin_pct).toFixed(1)}%</td><td class="n">${(+r.coins_per_week || 100 / +r.coin_pct).toFixed(0)}</td></tr>`).join('')}</tbody></table>`;
