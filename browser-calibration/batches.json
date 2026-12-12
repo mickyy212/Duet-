@@ -34,11 +34,11 @@
   }
  },
  {
-  "commit": null,
-  "time": "2026-12-12T07:56:58.643Z",
-  "label": "logger export 4: rows 23-29 + 1pi3tk/1",
+  "commit": "430e596",
+  "time": "2026-12-12T02:57:08-05:00",
+  "label": "Import logger export 4 (8 rows), refit and batches",
   "milestone": null,
-  "first_label": "logger export 4: rows 23-29 + 1pi3tk/1",
+  "first_label": "Import logger export 4 (8 rows), refit and batches",
   "kind": "logger",
   "added": {
    "results": 0,
@@ -63,6 +63,40 @@
     "results": 113,
     "tracker": 6,
     "logger": 54,
+    "weekly": 6
+   }
+  }
+ },
+ {
+  "commit": null,
+  "time": "2026-12-12T07:58:29.209Z",
+  "label": "logger export 5: v0.1.7 test rows",
+  "milestone": null,
+  "first_label": "logger export 5: v0.1.7 test rows",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 3,
+   "weekly": 0
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 57,
+   "chats": 6,
+   "clean": 32,
+   "first_turn": 0.6,
+   "followup": 0.2,
+   "ticks": 6,
+   "five_per_w": 5.687,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 57,
     "weekly": 6
    }
   }
