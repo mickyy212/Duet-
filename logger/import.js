@@ -43,6 +43,19 @@ const have = fs.existsSync(OUT) ? parse(OUT) : [];
 if (args[0] === '--check') { console.log(`logger.csv ok: ${have.length} rows`); process.exit(0); }
 if (!args[0]) { console.error('usage: node logger/import.js <downloaded.csv> [--dry] | --check'); process.exit(1); }
 const incoming = parse(args[0]);
+// v0.1.0/0.1.1 flagged every turn as a 5h reset (resets_at jitter), so cost came out empty.
+// Repair: usage did not fall, so the turn's cost is after − before; tagged fix=reset.
+// Their ctx_k (flat 38) and steps_est (always 1) are not usable: fit only on v ≥ 0.1.2 for those.
+const older = v => { const [a, b, c] = v.split('.').map(Number); return a === 0 && (b < 1 || (b === 1 && c < 2)); };
+let fixed = 0;
+for (const r of incoming) {
+  if (!older(r[1]) || r[25] !== '1' || r[10] === '' || r[11] === '' || r[12] !== '') continue;
+  const d = +r[11] - +r[10];
+  if (d < -0.05) continue;  // usage fell: a real reset
+  r[12] = String(+Math.max(0, d).toFixed(2)); r[25] = '0';
+  r[26] = [r[26], 'fix=reset'].filter(Boolean).join(';'); fixed++;
+}
+if (fixed) console.log(`repaired ${fixed} rows wrongly flagged as resets (v<0.1.2)`);
 const ids = new Set(have.map(r => r[0]));
 const fresh = incoming.filter(r => !ids.has(r[0]));
 const all = [...have, ...fresh].sort((a, b) => a[0].localeCompare(b[0]));

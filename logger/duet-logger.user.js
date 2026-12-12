@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.1
+// @version      0.1.2
+// @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
+// @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h usage before/after, chat size, pause, steps, reply size). No Claude steps, no usage.
 // @match        https://claude.ai/*
 // @run-at       document-idle
@@ -16,7 +18,7 @@
 
 (() => {
   'use strict';
-  const V = '0.1.1';
+  const V = '0.1.2';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -97,6 +99,35 @@
     question: /\?\s*$/.test(text.trim()) ? 1 : 0,
   });
 
+  // ---------- conversation data (v0.1.2): real context size and tool steps ----------
+  // The page hides tool outputs, so page text badly undercounts context (v0.1.0/0.1.1 read a flat 38k)
+  // and tool rows aren't plain text lines (steps_est read 1). claude.ai's own conversation data has both.
+  async function convStats() {
+    try {
+      const id = chatId(); if (id === 'new') return null;
+      const o = await getOrg();
+      const r = await fetch(`/api/organizations/${o}/chat_conversations/${id}?tree=True&rendering_mode=messages&render_all_tools=true`, { credentials: 'include' });
+      if (!r.ok) return null;
+      const j = await r.json(), msgs = j.chat_messages || [];
+      if (!msgs.length) return null;
+      // follow the current branch (edits/retries make a tree)
+      let path = msgs;
+      const by = new Map(msgs.map(m => [m.uuid, m]));
+      if (j.current_leaf_message_uuid && by.has(j.current_leaf_message_uuid)) {
+        path = []; let m = by.get(j.current_leaf_message_uuid), guard = 0;
+        while (m && guard++ < 5000) { path.unshift(m); m = by.get(m.parent_message_uuid); }
+      }
+      const size = m => JSON.stringify(m.content ?? m.text ?? '').length + (m.attachments ? JSON.stringify(m.attachments).length : 0);
+      const last = path[path.length - 1];
+      if (!last || last.sender !== 'assistant') return null;
+      const blocks = Array.isArray(last.content) ? last.content : [];
+      const steps = blocks.filter(b => b && b.type === 'tool_use').length + 1;
+      const text = blocks.filter(b => b && b.type === 'text').reduce((n, b) => n + (b.text || '').length, 0) || (last.text || '').length;
+      const priorChars = path.slice(0, -2).reduce((n, m) => n + size(m), 0);  // everything before this prompt
+      return { ctx: Math.round(START_CTX_K + priorChars / 4000), steps, chars: text };
+    } catch { return null; }
+  }
+
   // ---------- one turn ----------
   // v0.1.1: a send during a turn no longer gets dropped. It cuts the running turn short
   // (that turn takes its after-reading now and is tagged cut=1), then logs as its own turn.
@@ -135,23 +166,28 @@
     }
     const after = reads[reads.length - 1], early = reads[0];
     const rs = wasCut ? replyStatsAt(n0) : replyStats();
+    const cs = wasCut ? null : await convStats();  // a cut turn's reply may still be streaming
+    const src = cs ? 'api' : 'dom';
     if (chatId() !== 'new') { /* a new chat gets its id once sent */ }
     const chatNow = hash(chatId());
     state.turns[chatNow] = (state.turns[chatNow] || 0) + 1;
     state.lastSend[chatNow] = t0; saveState();
-    const reset = before && after && (after.pct < before.pct || (before.resets && after.resets && before.resets !== after.resets)) ? 1 : 0;
+    // v0.1.2: resets_at shifts a little between calls, so v0.1.0/0.1.1 flagged every turn as a reset.
+    // A real reset = usage fell, or the reset time jumped by more than 30 minutes.
+    const jump = (a, b) => { const x = Date.parse(a), y = Date.parse(b); return isFinite(x) && isFinite(y) && Math.abs(y - x) > 30 * 60000; };
+    const reset = before && after && (after.pct < before.pct - 0.05 || jump(before.resets, after.resets)) ? 1 : 0;
     const d = new Date(t0);
     const row = {
       id: `${d.toISOString().slice(0, 19).replace(/[-:T]/g, '')}-${chatNow}`, v: V,
       date: d.toISOString().slice(0, 10), time: d.toTimeString().slice(0, 5),
-      chat: chatNow, turn: state.turns[chatNow], model: model(), ctx_k: ctx,
+      chat: chatNow, turn: state.turns[chatNow], model: model(), ctx_k: cs ? cs.ctx : ctx,
       pause_min: pause === '' ? '' : pause.toFixed(1), cold: pause === '' || pause > 5 ? 1 : 0,
       before: before ? before.pct : '', after: after ? after.pct : '',
       cost: before && after && !reset ? +(after.pct - before.pct).toFixed(2) : '',
       late_delta: early && after ? +(after.pct - early.pct).toFixed(2) : '',
-      secs, steps_est: rs.steps, reply_chars: rs.chars, artifact: rs.artifact, attachments: attach,
+      secs, steps_est: cs ? cs.steps : rs.steps, reply_chars: cs ? cs.chars : rs.chars, artifact: rs.artifact, attachments: attach,
       ...feats, other_usage: idleMoved ? 1 : 0, reset,
-      tags: [get('tags', ''), wasCut ? 'cut=1' : ''].filter(Boolean).join(';'),
+      tags: [get('tags', ''), wasCut ? 'cut=1' : '', `src=${src}`].filter(Boolean).join(';'),
     };
     const all = rows(); all.push(row); set('rows', all);
     const tx = texts(); tx[row.id] = text; set('texts', tx);
@@ -176,7 +212,7 @@
   setInterval(async () => {
     if (busy || document.hidden) return;
     const r = await reading(); if (!r) return;
-    if (lastAfter && r.pct - lastAfter.pct >= 0.1 && r.resets === lastAfter.resets) {
+    if (lastAfter && r.pct - lastAfter.pct >= 0.1) {
       state.idle.push(Date.now()); state.idle = state.idle.slice(-20); saveState();
     }
     lastAfter = r;
@@ -201,7 +237,7 @@
     const n = rows().length;
     const a = last ? (last.cost === '' ? (last.reset ? 'reset' : '?') : `A ${last.cost}%`) : '';
     const st = logging || busy ? ' <span style="color:#f5c26b">● logging…</span>' : '';
-    panel.innerHTML = `<b>Duet</b> ${a} <span style="opacity:.6">· ${n} rows</span>${st}
+    panel.innerHTML = `<b>Duet</b> <span style="opacity:.5">v${V}</span> ${a} <span style="opacity:.6">· ${n} rows</span>${st}
       <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
       <button data-a="csv">CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
     panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:11px system-ui;padding:1px 6px;border-radius:4px;border:0;cursor:pointer'; });

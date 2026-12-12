@@ -1,0 +1,7 @@
+id,v,date,time,chat,turn,model,ctx_k,pause_min,cold,before,after,cost,late_delta,secs,steps_est,reply_chars,artifact,attachments,prompt_chars,prompt_words,verbs,has_url,question,other_usage,reset,tags
+20261212051855-h8q6o,0.1.0,2026-12-12,00:18,h8q6o,1,Opus 5.5 Medium,38,,1,18.8,19.5,0.7,0.3,7,1,45,0,0,23,5,,0,0,0,0,fix=reset
+20261212052002-h8q6o,0.1.0,2026-12-12,00:20,h8q6o,2,Opus 5.5 Medium,38,1.1,0,20.1,20.4,0.3,0,14,1,1032,0,0,57,14,,0,0,0,0,fix=reset
+20261212052038-h8q6o,0.1.0,2026-12-12,00:20,h8q6o,3,Opus 5.5 Medium,38,0.6,0,20.4,20.4,0,0,6,1,509,0,0,19,5,,0,0,0,0,fix=reset
+20261212052059-h8q6o,0.1.0,2026-12-12,00:20,h8q6o,4,Opus 5.5 Medium,38,0.4,0,20.5,20.6,0.1,0,11,1,1172,0,0,69,14,,0,0,0,0,fix=reset
+20261212052202-h8q6o,0.1.0,2026-12-12,00:22,h8q6o,5,Opus 5.5 Medium,38,1.0,0,20.6,20.7,0.1,0,10,1,1385,0,0,84,16,,0,1,0,0,fix=reset
+20261212052549-h8q6o,0.1.0,2026-12-12,00:25,h8q6o,6,Opus 5.5 Medium,38,3.8,0,20.7,20.9,0.2,0,11,1,1067,0,0,35,8,,0,1,0,0,fix=reset
