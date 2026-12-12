@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.11
+// @version      0.2.0
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -11,6 +11,8 @@
 // @grant        GM_setValue
 // @grant        GM_download
 // @grant        GM_setClipboard
+// @grant        GM_xmlhttpRequest
+// @connect      raw.githubusercontent.com
 // ==/UserScript==
 // Phase 1 of predictive-system-plan.md. Prompt TEXT stays in this browser (GM storage) for
 // nearest-prompt matching later; the CSV export holds numbers and fixed keywords only and is
@@ -18,13 +20,14 @@
 
 (() => {
   'use strict';
-  const V = '0.1.11';
+  const V = '0.2.0';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
   const COLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'pause_min', 'cold', 'before', 'after',
     'cost', 'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars',
-    'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost'];
+    'prompt_words', 'verbs', 'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost',
+    'est_pct', 'est_lo', 'est_hi', 'est_kind'];  // v0.2.0: the estimate shown at send
   // v0.1.3: weekly usage is its own track. It moves in steps that take many turns, so a turn's
   // w_cost is usually 0; the weekly log gets one row per weekly tick with the 5h usage and turns behind it.
   const WCOLS = ['id', 'v', 'date', 'time', 'w_from', 'w_to', 'w_delta', 'five_used', 'turns', 'chats', 'mins',
@@ -231,6 +234,43 @@
     } catch { return null; }
   }
 
+  // ---------- estimate at send (v0.2.0): same kinds and numbers as logger/score.js ----------
+  // NEW = per-kind fit on logged turns (logger-fit.json "fit"), else OLD = the browser table with a chat-size add-on.
+  // logger-fit.json is re-read from the repo once an hour, so each refit reaches the box without a script update.
+  const FIT_URL = 'https://raw.githubusercontent.com/mickyy212/Duet-/main/browser-calibration/logger-fit.json';
+  const FIT_DEFAULT = {"fit":{"followup":{"n":37,"pct":0.2,"lo":0,"hi":0.6}},"old":{"followup":{"pct":0.12,"lo":0.05,"hi":0.25},"short":{"pct":0.5,"lo":0.35,"hi":0.65},"read":{"pct":0.6,"lo":0.45,"hi":0.75},"artifact":{"pct":1.37,"lo":1.05,"hi":1.95}}};
+  let FIT = get('fitCache', null) || FIT_DEFAULT;
+  function refreshFit() {
+    const at = get('fitAt', 0); if (Date.now() - at < 3600_000) return;
+    try {
+      GM_xmlhttpRequest({ method: 'GET', url: FIT_URL + '?t=' + Date.now(), onload: r => {
+        try { const j = JSON.parse(r.responseText); if (j && j.old) { FIT = { fit: j.fit || {}, old: j.old }; set('fitCache', FIT); set('fitAt', Date.now()); } } catch {}
+      } });
+    } catch {}
+  }
+  refreshFit(); setInterval(refreshFit, 600_000);
+  function estKind(verbs, first) {
+    const v = new Set(verbs.split(' ').filter(Boolean));
+    if (v.has('build') || v.has('film')) return v.has('film') ? 'motion' : 'build';
+    if (v.has('artifact')) return 'artifact';
+    if (v.has('web')) return 'web';
+    if (v.has('code')) return 'code';
+    if (v.has('repo') || v.has('resume')) return first ? 'repo_open' : 'read';
+    if (v.has('recall')) return 'recall';
+    return first ? 'short' : 'followup';
+  }
+  const OLDMAP = { repo_open: 'read', build: 'artifact' };
+  function estimate(verbs, first, ctxK) {
+    const k = estKind(verbs, first), f = (FIT.fit || {})[k];
+    if (f) return { kind: k, pct: +f.pct, lo: +f.lo, hi: +f.hi };
+    const c = FIT.old[OLDMAP[k] || k] || FIT.old.short;
+    const spread = Math.max(0.15, c.hi - c.pct, c.pct - c.lo);
+    const p = c.pct + (!first && ctxK > 40 ? 0.004 * (ctxK - 40) : 0);
+    return { kind: k, pct: +p.toFixed(2), lo: +Math.max(0.05, p - spread).toFixed(2), hi: +(p + spread).toFixed(2) };
+  }
+  const TOL = 0.05;  // readings are rounded to 0.1, as in score.js
+  let curEst = null;
+
   // ---------- one turn ----------
   // v0.1.1: a send during a turn no longer gets dropped. It cuts the running turn short
   // (that turn takes its after-reading now and is tagged cut=1), then logs as its own turn.
@@ -256,6 +296,7 @@
     const chat = hash(chatId()), feats = features(text);
     const ctx = Math.round(START_CTX_K + chatChars() / 4000);
     const prev = state.lastSend[chat];
+    const est = estimate(feats.verbs, chatId() === 'new' || !(state.turns[chat] > 0), ctx); curEst = est; paint(null, true);
     const pause = prev ? (t0 - prev) / 60000 : '';
     const before = await beforeP;
     const idleMoved = state.idle.some(x => t0 - x < 15 * 60000);  // usage moved while nothing was sent
@@ -307,10 +348,11 @@
       w_before: before && before.week != null ? before.week : '', w_after: after && after.week != null ? after.week : '',
       w_cost: before && after && before.week != null && after.week != null && after.week >= before.week - 0.05
         ? +(after.week - before.week).toFixed(2) : '',
+      est_pct: est.pct, est_lo: est.lo, est_hi: est.hi, est_kind: est.kind,
     };
     const all = rows(); all.push(row); set('rows', all);
     const tx = texts(); tx[row.id] = text; set('texts', tx);
-    lastAfter = after; cut = null; busy = false; paint(row);
+    lastAfter = after; cut = null; busy = false; curEst = null; paint(row);
   }
   const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
 
@@ -350,19 +392,28 @@
   }
   let panel;
   let lastRow = null;
+  const fmtP = x => `${(+x).toFixed(1)}%`;
   function paint(last, logging) {
     if (last) lastRow = last; else last = lastRow;
     if (!panel) {
       panel = document.createElement('div');
-      panel.style.cssText = 'position:fixed;right:10px;bottom:298px;z-index:99999;font:11px/1.35 system-ui;background:#1d1d1b;color:#eee;border-radius:7px;padding:4px 7px;opacity:.85;max-width:280px';
+      // v0.2.0: same look as the ETA box (colours, font, size)
+      panel.style.cssText = 'position:fixed;right:10px;bottom:298px;z-index:99999;font:11px/1.35 system-ui;background:#101820;color:#e9eff8;border:1px solid #1a2433;border-radius:7px;padding:4px 7px;opacity:.9;max-width:280px';
       document.body.appendChild(panel);
     }
-    const n = rows().length;
-    const a = last ? (last.cost === '' ? (last.reset ? 'reset' : '?') : `A ${last.cost}%`) : '';
-    const wk = get('wk', null);
-    const w = wk ? ` <span style="opacity:.6">· W ${wk.w}%${lastTick ? ` (last tick +${lastTick.w_delta || '?'})` : ''} · 5h since tick ${wk.five.toFixed(1)}</span>` : '';
-    const st = logging || busy ? ' <span style="color:#f5c26b">● logging…</span>' : '';
-    panel.innerHTML = `<b>Usage</b> <span style="opacity:.5">v${V}</span> ${a} <span style="opacity:.6">· ${n} rows</span>${w}${st}
+    const n = rows().length, wk = get('wk', null);
+    const w = wk ? ` <span style="opacity:.6">· W ${wk.w}%</span>` : '';
+    let line = '';
+    if ((logging || busy) && curEst) {
+      line = `<div>est <b>${fmtP(curEst.pct)}</b> <span style="opacity:.6">(${fmtP(curEst.lo)}–${fmtP(curEst.hi)}, ${curEst.kind})</span> · <span style="color:#5ef0ff">logging…</span></div>`;
+    } else if (last) {
+      const has = last.cost !== '' && last.est_pct !== '' && last.est_pct != null;
+      const inr = has && +last.cost >= +last.est_lo - TOL && +last.cost <= +last.est_hi + TOL;
+      const tag = !has ? '' : /cut=1/.test(last.tags) ? '<span style="opacity:.6">cut</span>' : inr ? '<span style="color:#5dffb0">in range</span>' : '<span style="color:#ff6b5e">out of range</span>';
+      const a = last.cost === '' ? (last.reset ? 'reset' : '?') : fmtP(last.cost);
+      line = `<div>last: <b>${a}</b>${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtP(last.est_pct)}` : ''} ${tag}</div>`;
+    }
+    panel.innerHTML = `<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows</span>${w}${line}
       <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:nowrap">
       <button data-a="csv">CSV</button><button data-a="wcsv">weekly CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
     panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:10px system-ui;padding:1px 5px;border-radius:4px;border:0;cursor:pointer'; });

@@ -27,7 +27,7 @@ const csv = t => { const L = (t || '').trim().split(/\r?\n/).filter(Boolean); if
   const h = L[0].split(','); return L.slice(1).map(l => { const v = l.split(','); return Object.fromEntries(h.map((k, i) => [k, v[i] ?? ''])); }); };
 const LCOLS = ['id', 'v', 'date', 'time', 'chat', 'turn', 'model', 'ctx_k', 'pause_min', 'cold', 'before', 'after', 'cost',
   'late_delta', 'secs', 'steps_est', 'reply_chars', 'artifact', 'attachments', 'prompt_chars', 'prompt_words', 'verbs',
-  'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost'];
+  'has_url', 'question', 'other_usage', 'reset', 'tags', 'w_before', 'w_after', 'w_cost', 'est_pct', 'est_lo', 'est_hi', 'est_kind'];
 const lcsv = t => (t || '').trim().split(/\r?\n/).slice(1).filter(Boolean).map(l => { const v = l.split(','); return Object.fromEntries(LCOLS.map((k, i) => [k, v[i] ?? ''])); });
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };

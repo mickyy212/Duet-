@@ -15,6 +15,10 @@ Easiest: tell Claude `From Repo: https://github.com/mickyy212/Duet- Recall Duet 
 
 Usage before (at send) and after (3 s and 12 s after the reply ends; `late_delta` = any change between the two), chat size before the prompt (`ctx_k` = 38k + the conversation's characters ÷ 4, tool outputs included, from claude.ai's conversation data), minutes since the last prompt in that chat (`cold` = 1 after 5 min), reply seconds, tool steps (`steps_est` = tool calls in the reply + 1, same source), reply length, artifact made, attachments, model, and prompt features (length, words, fixed keyword groups, URL, question). `other_usage` = 1 if usage moved while nothing was being sent in the last 15 minutes. `reset` = 1 if the 5h window reset during the turn (usage fell, or the reset time jumped by over 30 min). Tag `src=api` = ctx/steps/reply size from the conversation data; `src=dom` = page fallback (rougher). From v0.1.3: `w_before` / `w_after` / `w_cost` = the weekly limit's reading at the same moments. `w_cost` is usually 0, because the weekly figure moves in steps that take many turns, so never add it into the 5h `cost`.
 
+## Box and estimate (v0.2.0)
+
+The **Usage** box looks like the ETA box. While a turn logs it shows `est 0.2% (0.0%–0.6%, followup)`; after it, `last: 0.1% vs est 0.2%` in green (**in range**) or red (**out of range**, ±0.05 tolerance as in score.js; cut turns say `cut`). The estimate uses score.js's kinds and `browser-calibration/logger-fit.json` (re-read from the repo hourly). Each row keeps it: `est_pct`, `est_lo`, `est_hi`, `est_kind`.
+
 ## Weekly track (v0.1.3)
 
 Weekly usage is logged separately from the 5h cost. Every reading (before and after each turn, plus the idle poll each minute) adds the 5h usage spent since the last reading to a running tally, counting a new 5h window from 0 after a reset. When the weekly figure changes, one row goes into the weekly log, and the tally starts again:
