@@ -68,11 +68,11 @@
   }
  },
  {
-  "commit": null,
-  "time": "2026-12-12T07:58:29.209Z",
-  "label": "logger export 5: v0.1.7 test rows",
+  "commit": "cfd3068",
+  "time": "2026-12-12T02:58:29-05:00",
+  "label": "Import logger export 5 (v0.1.7 test rows)",
   "milestone": null,
-  "first_label": "logger export 5: v0.1.7 test rows",
+  "first_label": "Import logger export 5 (v0.1.7 test rows)",
   "kind": "logger",
   "added": {
    "results": 0,
@@ -97,6 +97,40 @@
     "results": 113,
     "tracker": 6,
     "logger": 57,
+    "weekly": 6
+   }
+  }
+ },
+ {
+  "commit": null,
+  "time": "2026-12-12T08:00:33.616Z",
+  "label": "logger v0.1.8 + export 6",
+  "milestone": null,
+  "first_label": "logger v0.1.8 + export 6",
+  "kind": "logger",
+  "added": {
+   "results": 0,
+   "tracker": 0,
+   "logger": 1,
+   "weekly": 0
+  },
+  "after": {
+   "units": 45,
+   "in_range": 0.733,
+   "mae": 0.487,
+   "mae10": 0.89,
+   "tracker": 5,
+   "logger": 58,
+   "chats": 6,
+   "clean": 33,
+   "first_turn": 0.6,
+   "followup": 0.2,
+   "ticks": 6,
+   "five_per_w": 5.687,
+   "rows": {
+    "results": 113,
+    "tracker": 6,
+    "logger": 58,
     "weekly": 6
    }
   }

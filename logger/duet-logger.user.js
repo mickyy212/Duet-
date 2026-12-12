@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.1.7
+// @version      0.1.8
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -18,7 +18,7 @@
 
 (() => {
   'use strict';
-  const V = '0.1.7';
+  const V = '0.1.8';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -176,15 +176,24 @@
     return path;
   }
   const said = m => (Array.isArray(m.content) ? m.content.filter(b => b && b.type === 'text').map(b => b.text || '').join('') : (m.text || '')).trim();
-  async function convStatsCut(nextText) {
+  async function convStatsCut(ownText, nextText) {
     try {
-      const path = await convPath(); if (!path || !path.length) return null;
-      const hs = path.map((m, i) => m.sender === 'human' ? i : -1).filter(i => i >= 0);
-      if (!hs.length) return null;
-      // v0.1.7: the prompt that cut this turn may no longer be the newest (more quick sends after it): find it
-      // from the end, and this turn's prompt is the human message just before it.
-      let pi = hs[hs.length - 1];
-      if (nextText != null) for (let k = hs.length - 1; k > 0; k--) if (said(path[hs[k]]) === nextText.trim()) { pi = hs[k - 1]; break; }
+      // v0.1.8: match the PAIR (this prompt, then the prompt that cut it) from the end. v0.1.7 matched the cutting
+      // prompt alone, so when it hadn't landed in the data yet an OLDER identical prompt matched (a files-only send
+      // has empty text, like every earlier files-only send) and the turn took a much older reply (1pi3tk turn 5).
+      // Retry a few times while the cutting prompt lands; then fall back to the newest prompt equal to this one.
+      const own = (ownText || '').trim(), nxt = nextText == null ? null : nextText.trim();
+      let path = null, hs = [], pi = null;
+      for (let tries = 0; tries < 4 && pi == null; tries++) {
+        if (tries) await sleep(1500);
+        path = await convPath(); if (!path || !path.length) return null;
+        hs = path.map((m, i) => m.sender === 'human' ? i : -1).filter(i => i >= 0);
+        if (!hs.length) return null;
+        if (nxt == null) { pi = hs[hs.length - 1]; break; }
+        for (let k = hs.length - 1; k > 0 && k >= hs.length - 4; k--)
+          if (said(path[hs[k]]) === nxt && said(path[hs[k - 1]]) === own) { pi = hs[k - 1]; break; }
+      }
+      if (pi == null) for (let k = hs.length - 1; k >= 0; k--) if (said(path[hs[k]]) === own) { pi = hs[k]; break; }
       if (pi == null) return null;
       const reply = path.slice(pi + 1).find((m, k, a) => m.sender === 'assistant' && !a.slice(0, k).some(x => x.sender === 'human'));
       if (!reply) return null;
@@ -272,7 +281,7 @@
     const after = reads[reads.length - 1], early = reads[0];
     const rs = wasCut ? replyStatsAt(n0) : replyStats();
     // v0.1.4: a cut turn reads its own reply by position (h0) after a short pause, instead of falling back to the page
-    const cs = wasCut ? (await sleep(1500), await convStatsCut(nextText)) : await convStats();
+    const cs = wasCut ? (await sleep(1500), await convStatsCut(text, nextText)) : await convStats();
     const src = cs ? 'api' : 'dom';
     if (chatId() !== 'new') { /* a new chat gets its id once sent */ }
     const chatNow = hash(chatId());
