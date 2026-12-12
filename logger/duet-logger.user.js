@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Duet usage logger
 // @namespace    duet
-// @version      0.2.3
+// @version      0.2.4
 // @updateURL    https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @downloadURL  https://raw.githubusercontent.com/mickyy212/Duet-/main/logger/duet-logger.user.js
 // @description  Logs the cost of every claude.ai prompt (5h and weekly usage before/after, chat size, pause, steps, reply size) and every weekly tick. No Claude steps, no usage.
@@ -20,7 +20,7 @@
 
 (() => {
   'use strict';
-  const V = '0.2.3';
+  const V = '0.2.4';
   const START_CTX_K = 38;          // fixed start of a chat (system prompt + tools), see the plan
   const IDLE_POLL_MS = 60_000;     // idle reading, to spot usage from other devices
   const AFTER_WAITS = [3_000, 12_000];
@@ -414,7 +414,7 @@
     if (!panel) {
       panel = document.createElement('div');
       // v0.2.0: same look as the ETA box (colours, font, size)
-      panel.style.cssText = 'position:fixed;right:10px;bottom:106px;z-index:99999;font:11px/1.35 system-ui;background:#101820;color:#e9eff8;border:1px solid #1a2433;border-radius:7px;padding:4px 7px;opacity:.9;max-width:280px';
+      panel.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;font:10px/1.3 system-ui;background:#101820;color:#e9eff8;border:1px solid #1a2433;border-radius:6px;padding:3px 6px;opacity:.9;max-width:260px';
       document.body.appendChild(panel);
     }
     const n = rows().length, wk = get('wk', null);
@@ -431,9 +431,9 @@
       line = `<div>last: <b>${a}</b>${last.est_pct !== '' && last.est_pct != null ? ` vs est ${fmtP(last.est_pct)}` : ''} ${tag}${wc}</div>`;
     }
     panel.innerHTML = `<b>Usage</b> <span style="opacity:.5">v${V}</span> <span style="opacity:.6">· ${n} rows</span>${w}${line}
-      <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:nowrap">
+      <div style="margin-top:2px;display:flex;gap:3px;flex-wrap:nowrap">
       <button data-a="csv">CSV</button><button data-a="wcsv">weekly CSV</button><button data-a="text">texts (local)</button><button data-a="tags">tags</button><button data-a="clear">clear</button></div>`;
-    panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:10px system-ui;padding:1px 5px;border-radius:4px;border:0;cursor:pointer'; });
+    panel.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:9px system-ui;padding:0 4px;border-radius:4px;border:0;cursor:pointer'; });
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || !panel || !panel.contains(b)) return;
